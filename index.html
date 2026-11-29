@@ -2486,25 +2486,26 @@
             let tableRows = '';
             subjects.forEach((mapel, index) => {
                 const studentGrades = (appData.nilai && appData.nilai[student.id]) ? appData.nilai[student.id] : {};
-                let score = studentGrades[mapel];
-                if (score === undefined || score === null) score = 80; // Nilai default
+                const rawScore = studentGrades[mapel];
+                const hasScore = rawScore !== undefined && rawScore !== null && rawScore !== '';
+                const score = hasScore ? Number(rawScore) : 0; // Nilai default 0 sebelum guru mengisi di menu Input Nilai
 
                 // Ambil daftar capaian kompetensi yang telah diinput guru untuk siswa & mapel ini
                 const customCapaian = (appData.capaianKompetensi && appData.capaianKompetensi[student.id] && Array.isArray(appData.capaianKompetensi[student.id][mapel]))
                     ? appData.capaianKompetensi[student.id][mapel].filter(item => item && item.trim() !== '')
                     : [];
 
-                // Gabungkan predikat nilai dengan seluruh capaian kompetensi siswa
-                const descHtml = buildCapaianDeskripsi(score, mapel, customCapaian);
+                // Gabungkan predikat nilai dengan capaian kompetensi hanya jika nilai sudah diinput guru
+                const descHtml = hasScore ? buildCapaianDeskripsi(score, mapel, customCapaian) : '-';
 
                 tableRows += `
                     <tr>
                         <td style="border: 1px solid black; padding: 6px; text-align: center;">${index + 1}</td>
                         <td style="border: 1px solid black; padding: 6px;">${mapel}</td>
                         <td style="border: 1px solid black; padding: 6px; text-align: center;">
-                            <span contenteditable="true" class="bg-indigo-50 px-2 py-1 border border-indigo-200 rounded font-bold text-indigo-700 outline-none print:bg-transparent print:border-none print:text-black block w-full text-center" onblur="updateDeskripsiRapor(this, 'desc_${index}', '${mapel}')">${score}</span>
+                            <span class="px-2 py-1 font-bold text-black block w-full text-center" title="Nilai otomatis diambil dari menu Input Nilai Siswa">${score}</span>
                         </td>
-                        <td id="desc_${index}" data-studentid="${escapeHtmlText(student.id)}" style="border: 1px solid black; padding: 6px; font-size: 9pt; text-align: justify;">${descHtml}</td>
+                        <td id="desc_${index}" data-studentid="${escapeHtmlText(student.id)}" style="border: 1px solid black; padding: 6px; font-size: 9pt; text-align: ${hasScore ? 'justify' : 'center'};">${descHtml}</td>
                     </tr>
                 `;
             });
@@ -2603,8 +2604,8 @@
                         <div style="width: 3cm; height: 4cm; border: 1px solid black; display: flex; justify-content: center; align-items: center; text-align: center; font-size: 10pt; color: #666; background-color: #f9f9f9;">
                             Pasfoto<br>3 x 4
                         </div>
-                        <div style="text-align: center; width: 250px;">
-                            <p style="margin: 0;">Mamosalato, <span contenteditable="true" class="input-rapor">${dateStr}</span></p>
+                        <div style="text-align: center; min-width: 280px;">
+                            <p style="margin: 0; white-space: nowrap;">Mamosalato, <span contenteditable="true" class="input-rapor" style="white-space: nowrap;">${dateStr}</span></p>
                             <p style="margin: 0; margin-bottom: 70px;">Kepala Sekolah,</p>
                             <p style="margin: 0; font-weight: bold; text-decoration: underline;">${kepsekName}</p>
                             <p style="margin: 0;">NIP. ${kepsekNip}</p>
@@ -2645,7 +2646,7 @@
                         <tr>
                             <td style="width: 33%; text-align: center; vertical-align: top;"><p>Mengetahui,</p><p style="margin-bottom: 60px;">Orang Tua / Wali,</p><p style="font-weight: bold;">( .................................... )</p></td>
                             <td style="width: 33%; text-align: center; vertical-align: top;"><p>&nbsp;</p><p style="margin-bottom: 60px;">Wali Kelas,</p><p style="font-weight: bold; text-decoration: underline;" contenteditable="true" class="input-rapor">${waliName}</p><p>NIP. <span contenteditable="true" class="input-rapor">${waliNip}</span></p></td>
-                            <td style="width: 33%; text-align: center; vertical-align: top;"><p>Mamosalato, <span contenteditable="true" class="input-rapor">${dateStr}</span></p><p style="margin-bottom: 60px;">Kepala Sekolah,</p><p style="font-weight: bold; text-decoration: underline;">${kepsekName}</p><p>NIP. ${kepsekNip}</p></td>
+                            <td style="width: 33%; text-align: center; vertical-align: top;"><p style="white-space: nowrap;">Mamosalato, <span contenteditable="true" class="input-rapor" style="white-space: nowrap;">${dateStr}</span></p><p style="margin-bottom: 60px;">Kepala Sekolah,</p><p style="font-weight: bold; text-decoration: underline;">${kepsekName}</p><p>NIP. ${kepsekNip}</p></td>
                         </tr>
                     </table>
                 </div>
