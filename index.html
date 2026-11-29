@@ -854,7 +854,8 @@
             dokumenSekolah: { sk: [], suratMasuk: [], suratKeluar: [] },
             pengaturan: { logoKiri: null, logoKanan: null },
             kalender: [],
-            profilSekolah: {}
+            profilSekolah: {},
+            capaianKompetensi: {}
         };
         
         let currentCategory = 'dashboard';
@@ -906,6 +907,7 @@
                     if (!appData.pengaturan) appData.pengaturan = { logoKiri: null, logoKanan: null };
                     if (!appData.waliKelas) appData.waliKelas = {};
                     if (!appData.nilai) appData.nilai = {};
+                    if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
                     if (!appData.jadwal) appData.jadwal = {};
                     if (!appData.kalender) appData.kalender = [];
                     if (!appData.profilSekolah) {
@@ -965,6 +967,7 @@
                 { id: '2024002', name: 'Bunga Citra', gender: 'Perempuan', phone: '08776655443', address: 'Jl. Merpati No. 11', kelas: 'VIII', status: 'Aktif', documents: [] }
             ];
             appData.nilai = {};
+            appData.capaianKompetensi = {};
             appData.jadwal = {};
             appData.kalender = [
                 { id: 1, date: '2026-07-15', title: 'Hari Pertama Masuk Sekolah', type: 'Akademik', desc: 'Awal tahun ajaran baru 2026/2027.' },
@@ -1641,101 +1644,97 @@
                             <span class="text-sm font-semibold text-gray-700 group-hover:text-indigo-700 transition-colors">Cetak Rapor</span>
                         </button>
                         ${!isGuru ? `
-                        <button onclick="navigate('surat_kustom')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-orange-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
+                        <button onclick="navigate('surat_tugas')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-orange-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
                             <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white group-hover:scale-110 transition-all duration-300">
-                                <i class="fas fa-print text-lg"></i>
+                                <i class="fas fa-file-signature text-lg"></i>
                             </div>
                             <span class="text-sm font-semibold text-gray-700 group-hover:text-orange-700 transition-colors">Buat Surat</span>
                         </button>` : ''}
                     </div>
                 </div>
-                
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                    <!-- Kartu 1: Siswa Aktif -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-shadow relative overflow-hidden group cursor-pointer" onclick="navigate('siswa_aktif')">
-                        <div class="absolute -right-6 -bottom-6 text-emerald-50 opacity-40 group-hover:scale-110 transition-transform duration-500"><i class="fas fa-user-graduate text-9xl"></i></div>
-                        <div class="flex justify-between items-start mb-6 relative z-10">
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                        <div class="flex justify-between items-start mb-4">
                             <div>
-                                <p class="text-sm text-gray-500 font-bold uppercase tracking-wider mb-1">Siswa Aktif</p>
-                                <p class="text-4xl font-black text-gray-800">${totalSiswa}</p>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Siswa Aktif</p>
+                                <h3 class="text-3xl font-black text-gray-800 mt-1">${totalSiswa}</h3>
                             </div>
-                            <div class="bg-emerald-100/80 p-3 rounded-xl text-emerald-600 shadow-sm"><i class="fas fa-user-graduate text-2xl"></i></div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i class="fas fa-user-graduate text-xl"></i>
+                            </div>
                         </div>
-                        <div class="relative z-10 space-y-2 border-t border-gray-100 pt-4">
-                            <div class="flex justify-between text-xs font-bold">
-                                <span class="text-blue-600"><i class="fas fa-male mr-1"></i> Laki-laki: ${siswaL}</span>
-                                <span class="text-pink-500"><i class="fas fa-female mr-1"></i> Perempuan: ${siswaP}</span>
-                            </div>
-                            <div class="w-full h-2 bg-gray-100 rounded-full flex overflow-hidden">
-                                <div style="width: ${pctSiswaL}%" class="h-full bg-blue-500 transition-all duration-1000"></div>
-                                <div style="width: ${pctSiswaP}%" class="h-full bg-pink-400 transition-all duration-1000"></div>
-                            </div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-blue-600">Laki-laki: ${siswaL} (${pctSiswaL}%)</span>
+                            <span class="text-pink-500">Perempuan: ${siswaP} (${pctSiswaP}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-pink-100 rounded-full overflow-hidden flex">
+                            <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${pctSiswaL}%"></div>
+                            <div class="bg-pink-400 h-full transition-all duration-500" style="width: ${pctSiswaP}%"></div>
                         </div>
                     </div>
-                    
-                    <!-- Kartu 2: Total Guru Aktif -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 ${!isGuru ? 'hover:shadow-xl transition-shadow cursor-pointer' : ''} relative overflow-hidden group" ${!isGuru ? `onclick="navigate('guru_aktif')"` : ''}>
-                        <div class="absolute -right-6 -bottom-6 text-blue-50 opacity-40 ${!isGuru ? 'group-hover:scale-110 transition-transform duration-500' : ''}"><i class="fas fa-chalkboard-teacher text-9xl"></i></div>
-                        <div class="flex justify-between items-start mb-6 relative z-10">
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                        <div class="flex justify-between items-start mb-4">
                             <div>
-                                <p class="text-sm text-gray-500 font-bold uppercase tracking-wider mb-1">Guru Aktif</p>
-                                <p class="text-4xl font-black text-gray-800">${totalGuru}</p>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Guru Aktif</p>
+                                <h3 class="text-3xl font-black text-gray-800 mt-1">${totalGuru}</h3>
                             </div>
-                            <div class="bg-blue-100/80 p-3 rounded-xl text-blue-600 shadow-sm"><i class="fas fa-chalkboard-teacher text-2xl"></i></div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i class="fas fa-chalkboard-teacher text-xl"></i>
+                            </div>
                         </div>
-                        <div class="relative z-10 space-y-2 border-t border-gray-100 pt-4">
-                            <div class="flex justify-between text-xs font-bold">
-                                <span class="text-blue-600"><i class="fas fa-male mr-1"></i> Laki-laki: ${guruL}</span>
-                                <span class="text-pink-500"><i class="fas fa-female mr-1"></i> Perempuan: ${guruP}</span>
-                            </div>
-                            <div class="w-full h-2 bg-gray-100 rounded-full flex overflow-hidden">
-                                <div style="width: ${pctGuruL}%" class="h-full bg-blue-500 transition-all duration-1000"></div>
-                                <div style="width: ${pctGuruP}%" class="h-full bg-pink-400 transition-all duration-1000"></div>
-                            </div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-blue-600">Laki-laki: ${guruL} (${pctGuruL}%)</span>
+                            <span class="text-pink-500">Perempuan: ${guruP} (${pctGuruP}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-pink-100 rounded-full overflow-hidden flex">
+                            <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${pctGuruL}%"></div>
+                            <div class="bg-pink-400 h-full transition-all duration-500" style="width: ${pctGuruP}%"></div>
                         </div>
                     </div>
-                    
-                    <!-- Kartu 3: Tenaga Admin -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 ${!isGuru ? 'hover:shadow-xl transition-shadow cursor-pointer' : ''} relative overflow-hidden group" ${!isGuru ? `onclick="navigate('admin_aktif')"` : ''}>
-                        <div class="absolute -right-6 -bottom-6 text-orange-50 opacity-40 ${!isGuru ? 'group-hover:scale-110 transition-transform duration-500' : ''}"><i class="fas fa-users-cog text-9xl"></i></div>
-                        <div class="flex justify-between items-start mb-6 relative z-10">
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                        <div class="flex justify-between items-start mb-4">
                             <div>
-                                <p class="text-sm text-gray-500 font-bold uppercase tracking-wider mb-1">Admin Aktif</p>
-                                <p class="text-4xl font-black text-gray-800">${totalAdmin}</p>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Tenaga Admin</p>
+                                <h3 class="text-3xl font-black text-gray-800 mt-1">${totalAdmin}</h3>
                             </div>
-                            <div class="bg-orange-100/80 p-3 rounded-xl text-orange-600 shadow-sm"><i class="fas fa-users-cog text-2xl"></i></div>
+                            <div class="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                                <i class="fas fa-users-cog text-xl"></i>
+                            </div>
                         </div>
-                        <div class="relative z-10 space-y-2 border-t border-gray-100 pt-4">
-                            <div class="flex justify-between text-xs font-bold">
-                                <span class="text-blue-600"><i class="fas fa-male mr-1"></i> Laki-laki: ${adminL}</span>
-                                <span class="text-pink-500"><i class="fas fa-female mr-1"></i> Perempuan: ${adminP}</span>
-                            </div>
-                            <div class="w-full h-2 bg-gray-100 rounded-full flex overflow-hidden">
-                                <div style="width: ${pctAdminL}%" class="h-full bg-blue-500 transition-all duration-1000"></div>
-                                <div style="width: ${pctAdminP}%" class="h-full bg-pink-400 transition-all duration-1000"></div>
-                            </div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-blue-600">Laki-laki: ${adminL} (${pctAdminL}%)</span>
+                            <span class="text-pink-500">Perempuan: ${adminP} (${pctAdminP}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-pink-100 rounded-full overflow-hidden flex">
+                            <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${pctAdminL}%"></div>
+                            <div class="bg-pink-400 h-full transition-all duration-500" style="width: ${pctAdminP}%"></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-6">
-                    <div class="p-5 border-b border-gray-100 bg-white flex items-center gap-3">
-                        <div class="bg-indigo-100 text-indigo-700 p-2.5 rounded-xl shadow-sm">
-                            <i class="fas fa-chart-pie text-lg"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-gray-800 text-lg">Rekapitulasi Siswa Aktif Per Kelas</h3>
-                            <p class="text-xs text-gray-500">Distribusi jumlah siswa berdasarkan rombongan belajar.</p>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+                    <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800">Rekapitulasi Siswa per Kelas</h3>
+                                <p class="text-xs text-gray-500">Distribusi siswa aktif berdasarkan rombongan belajar.</p>
+                            </div>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-gray-50/80 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
-                                    <th class="p-4 font-bold pl-6">Nama Kelas</th>
-                                    <th class="p-4 font-bold text-center w-32"><i class="fas fa-male text-blue-500 mr-1"></i> Laki-laki</th>
-                                    <th class="p-4 font-bold text-center w-32"><i class="fas fa-female text-pink-500 mr-1"></i> Perempuan</th>
-                                    <th class="p-4 font-bold text-center w-32">Jumlah</th>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-xs uppercase tracking-wider">
+                                    <th class="p-4 pl-6 font-bold">Rombongan Belajar</th>
+                                    <th class="p-4 text-center font-bold text-blue-600">Laki-laki</th>
+                                    <th class="p-4 text-center font-bold text-pink-500">Perempuan</th>
+                                    <th class="p-4 text-center font-bold text-gray-800">Jumlah Total</th>
                                 </tr>
                             </thead>
                             <tbody class="text-sm">
@@ -1747,6 +1746,80 @@
             `;
         }
 
+        // Helper untuk mencegah karakter khusus merusak atribut HTML input
+        function escapeHtmlText(text) {
+            if (text === undefined || text === null) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Membuat satu baris input capaian kompetensi bernomor urut
+        function createCapaianRowHtml(rowIdx, number, value = '') {
+            return `
+                <div class="capaian-item flex items-center gap-2">
+                    <span class="capaian-num text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md w-7 h-8 flex items-center justify-center flex-shrink-0">${number}.</span>
+                    <input type="text" value="${escapeHtmlText(value)}" placeholder="Ketik materi / capaian kompetensi yang dicapai siswa..." class="input-capaian-field flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white">
+                    <button type="button" onclick="removeCapaianInput(this, ${rowIdx})" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors flex-shrink-0" title="Hapus kolom capaian ini">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        // Menambah kolom input capaian kompetensi baru secara otomatis saat tombol (+) diklik
+        function addCapaianInput(rowIdx) {
+            const listContainer = document.getElementById(`capaian-list-${rowIdx}`);
+            if (!listContainer) return;
+
+            const currentCount = listContainer.querySelectorAll('.capaian-item').length;
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = createCapaianRowHtml(rowIdx, currentCount + 1, '').trim();
+            const newItem = wrapper.firstElementChild;
+
+            if (newItem) {
+                listContainer.appendChild(newItem);
+                renumberCapaianInputs(rowIdx);
+                const newInput = newItem.querySelector('.input-capaian-field');
+                if (newInput) newInput.focus();
+            }
+        }
+
+        // Menghapus kolom capaian (atau mengosongkan jika hanya tersisa 1 kolom)
+        function removeCapaianInput(btn, rowIdx) {
+            const listContainer = document.getElementById(`capaian-list-${rowIdx}`);
+            if (!listContainer) return;
+
+            const items = listContainer.querySelectorAll('.capaian-item');
+            const currentItem = btn.closest('.capaian-item');
+            if (!currentItem) return;
+
+            if (items.length > 1) {
+                currentItem.remove();
+                renumberCapaianInputs(rowIdx);
+            } else {
+                const input = currentItem.querySelector('.input-capaian-field');
+                if (input) {
+                    input.value = '';
+                    input.focus();
+                }
+            }
+        }
+
+        // Memperbarui penomoran urut (1., 2., 3., ...) setiap kali baris ditambah atau dihapus
+        function renumberCapaianInputs(rowIdx) {
+            const listContainer = document.getElementById(`capaian-list-${rowIdx}`);
+            if (!listContainer) return;
+
+            listContainer.querySelectorAll('.capaian-item').forEach((item, idx) => {
+                const numEl = item.querySelector('.capaian-num');
+                if (numEl) numEl.innerText = `${idx + 1}.`;
+            });
+        }
+
         function renderInputNilai(container) {
             const subjects = ["Pend. Agama & Budi Pekerti", "Pendidikan Pancasila", "Bahasa Indonesia", "Matematika", "Ilmu Pengetahuan Alam (IPA)", "Ilmu Pengetahuan Sosial (IPS)", "Bahasa Inggris", "PJOK", "Informatika", "Seni Budaya", "Muatan Lokal", "Bimbingan Konseling (BK)"];
             
@@ -1755,12 +1828,12 @@
                     <div class="flex items-center gap-3">
                         <div class="bg-indigo-100 text-indigo-600 p-3 rounded-lg"><i class="fas fa-edit text-xl"></i></div>
                         <div>
-                            <h2 class="text-xl font-bold text-gray-800">Input Nilai Siswa</h2>
-                            <p class="text-sm text-gray-500">Pilih kelas dan mata pelajaran untuk mengisi nilai akhir.</p>
+                            <h2 class="text-xl font-bold text-gray-800">Input Nilai & Capaian Kompetensi</h2>
+                            <p class="text-sm text-gray-500">Pilih kelas dan mata pelajaran untuk mengisi nilai akhir serta materi yang telah dicapai siswa.</p>
                         </div>
                     </div>
-                    <button onclick="saveNilaiSiswa()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
-                        <i class="fas fa-save"></i> Simpan Nilai
+                    <button onclick="saveNilaiSiswa()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fas fa-save"></i> Simpan Nilai & Capaian
                     </button>
                 </div>
                 
@@ -1783,17 +1856,18 @@
 
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <table class="w-full text-left border-collapse min-w-[760px]">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-sm">
-                                    <th class="p-4 font-semibold w-16 text-center">No</th>
-                                    <th class="p-4 font-semibold">NISN</th>
-                                    <th class="p-4 font-semibold">Nama Siswa</th>
-                                    <th class="p-4 font-semibold text-center w-32">Nilai Akhir</th>
+                                    <th class="p-4 font-semibold w-14 text-center">No</th>
+                                    <th class="p-4 font-semibold w-32">NISN</th>
+                                    <th class="p-4 font-semibold w-52">Nama Siswa</th>
+                                    <th class="p-4 font-semibold text-center w-28">Nilai Akhir</th>
+                                    <th class="p-4 font-semibold">Capaian Kompetensi Siswa (Materi yang Dicapai)</th>
                                 </tr>
                             </thead>
                             <tbody id="nilaiSiswaTableBody" class="divide-y divide-gray-100 text-sm">
-                                <tr><td colspan="4" class="p-8 text-center text-gray-500">Silakan pilih kelas dan mata pelajaran terlebih dahulu.</td></tr>
+                                <tr><td colspan="5" class="p-8 text-center text-gray-500">Silakan pilih kelas dan mata pelajaran terlebih dahulu.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1816,13 +1890,13 @@
             activeNilaiMapel = mapel;
             
             if (!cls || !mapel) {
-                tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-gray-500">Silakan pilih kelas dan mata pelajaran terlebih dahulu.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-500">Silakan pilih kelas dan mata pelajaran terlebih dahulu.</td></tr>';
                 return;
             }
 
             const siswas = appData.siswa.filter(s => s.kelas === cls && (!s.status || s.status === 'Aktif' || s.status === 'Tinggal Kelas'));
             if(siswas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di kelas ini.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di kelas ini.</td></tr>';
                 return;
             }
 
@@ -1830,14 +1904,30 @@
             siswas.forEach((s, index) => {
                 const nilaiStudent = (appData.nilai && appData.nilai[s.id]) ? appData.nilai[s.id] : {};
                 const currentVal = nilaiStudent[mapel] !== undefined ? nilaiStudent[mapel] : '';
+
+                const savedCapaian = (appData.capaianKompetensi && appData.capaianKompetensi[s.id] && Array.isArray(appData.capaianKompetensi[s.id][mapel]))
+                    ? appData.capaianKompetensi[s.id][mapel]
+                    : [];
+
+                const capaianItemsHtml = savedCapaian.length > 0
+                    ? savedCapaian.map((itemText, idx) => createCapaianRowHtml(index, idx + 1, itemText)).join('')
+                    : createCapaianRowHtml(index, 1, '');
                 
                 rows += `
-                    <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="p-4 text-center text-gray-500">${index + 1}</td>
-                        <td class="p-4 font-medium text-gray-800">${s.id}</td>
-                        <td class="p-4 font-semibold text-gray-800">${s.name}</td>
-                        <td class="p-4 text-center">
-                            <input type="number" min="0" max="100" data-studentid="${s.id}" value="${currentVal}" placeholder="0" class="input-nilai-field w-full px-3 py-1.5 border border-gray-300 rounded text-center focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <tr class="hover:bg-gray-50/70 transition-colors">
+                        <td class="p-4 text-center text-gray-500 align-top pt-5">${index + 1}</td>
+                        <td class="p-4 font-medium text-gray-800 align-top pt-5 whitespace-nowrap">${escapeHtmlText(s.id)}</td>
+                        <td class="p-4 font-semibold text-gray-800 align-top pt-5">${escapeHtmlText(s.name)}</td>
+                        <td class="p-4 text-center align-top pt-4">
+                            <input type="number" min="0" max="100" data-studentid="${escapeHtmlText(s.id)}" value="${currentVal}" placeholder="0" class="input-nilai-field w-full px-3 py-1.5 border border-gray-300 rounded-lg text-center font-semibold focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        </td>
+                        <td class="p-4 align-top">
+                            <div id="capaian-list-${index}" data-studentid="${escapeHtmlText(s.id)}" class="capaian-list-container space-y-2">
+                                ${capaianItemsHtml}
+                            </div>
+                            <button type="button" onclick="addCapaianInput(${index})" class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors shadow-sm" title="Tambah kolom capaian kompetensi untuk ${escapeHtmlText(s.name)}">
+                                <i class="fas fa-plus"></i> Tambah Capaian
+                            </button>
                         </td>
                     </tr>
                 `;
@@ -1856,7 +1946,9 @@
             if (inputs.length === 0) return;
 
             if (!appData.nilai) appData.nilai = {};
+            if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
 
+            // Simpan Nilai Akhir setiap siswa
             inputs.forEach(input => {
                 const studentId = input.getAttribute('data-studentid');
                 let val = parseInt(input.value);
@@ -1872,8 +1964,27 @@
                 }
             });
 
+            // Simpan Daftar Capaian Kompetensi setiap siswa
+            const capaianContainers = document.querySelectorAll('.capaian-list-container');
+            capaianContainers.forEach(containerEl => {
+                const studentId = containerEl.getAttribute('data-studentid');
+                if (!studentId) return;
+
+                const capaianList = Array.from(containerEl.querySelectorAll('.input-capaian-field'))
+                    .map(el => el.value.trim())
+                    .filter(text => text.length > 0);
+
+                if (!appData.capaianKompetensi[studentId]) appData.capaianKompetensi[studentId] = {};
+
+                if (capaianList.length > 0) {
+                    appData.capaianKompetensi[studentId][mapel] = capaianList;
+                } else {
+                    delete appData.capaianKompetensi[studentId][mapel];
+                }
+            });
+
             saveDataLocally().then(() => {
-                showToast('Nilai berhasil disimpan!', 'success');
+                showToast('Nilai & Capaian Kompetensi berhasil disimpan!', 'success');
             });
         }
 
@@ -2378,11 +2489,13 @@
                 let score = studentGrades[mapel];
                 if (score === undefined || score === null) score = 80; // Nilai default
 
-                let desc = '';
-                if (score >= 90) desc = `Menunjukkan penguasaan yang sangat baik dalam memahami dan menganalisis capaian pembelajaran materi ${mapel}.`;
-                else if (score >= 75) desc = `Menunjukkan penguasaan yang baik dalam memahami konsep dasar materi ${mapel}.`;
-                else if (score >= 60) desc = `Cukup menguasai materi ${mapel}, namun masih perlu pendampingan pada beberapa kompetensi dasar.`;
-                else desc = `Perlu bimbingan lebih lanjut dan remedial secara intensif dalam memahami capaian pembelajaran materi ${mapel}.`;
+                // Ambil daftar capaian kompetensi yang telah diinput guru untuk siswa & mapel ini
+                const customCapaian = (appData.capaianKompetensi && appData.capaianKompetensi[student.id] && Array.isArray(appData.capaianKompetensi[student.id][mapel]))
+                    ? appData.capaianKompetensi[student.id][mapel].filter(item => item && item.trim() !== '')
+                    : [];
+
+                // Gabungkan predikat nilai dengan seluruh capaian kompetensi siswa
+                const descHtml = buildCapaianDeskripsi(score, mapel, customCapaian);
 
                 tableRows += `
                     <tr>
@@ -2391,7 +2504,7 @@
                         <td style="border: 1px solid black; padding: 6px; text-align: center;">
                             <span contenteditable="true" class="bg-indigo-50 px-2 py-1 border border-indigo-200 rounded font-bold text-indigo-700 outline-none print:bg-transparent print:border-none print:text-black block w-full text-center" onblur="updateDeskripsiRapor(this, 'desc_${index}', '${mapel}')">${score}</span>
                         </td>
-                        <td id="desc_${index}" style="border: 1px solid black; padding: 6px; font-size: 9pt; text-align: justify;">${desc}</td>
+                        <td id="desc_${index}" data-studentid="${escapeHtmlText(student.id)}" style="border: 1px solid black; padding: 6px; font-size: 9pt; text-align: justify;">${descHtml}</td>
                     </tr>
                 `;
             });
@@ -2541,20 +2654,53 @@
             printArea.innerHTML = stylePrint + `<div class="rapor-wrapper">` + page1 + page2 + page3 + page4 + `</div>`;
         }
 
+        // Menggabungkan predikat berdasarkan nilai akhir dengan semua capaian kompetensi yang diinput guru
+        function buildCapaianDeskripsi(score, subjectName, customCapaian = []) {
+            const cleanedItems = Array.isArray(customCapaian)
+                ? customCapaian
+                    .map(item => String(item).trim().replace(/[.;,\s]+$/, ''))
+                    .filter(item => item.length > 0)
+                : [];
+
+            if (cleanedItems.length > 0) {
+                let gabunganCapaian = '';
+                if (cleanedItems.length === 1) {
+                    gabunganCapaian = cleanedItems[0];
+                } else if (cleanedItems.length === 2) {
+                    gabunganCapaian = `${cleanedItems[0]} dan ${cleanedItems[1]}`;
+                } else {
+                    gabunganCapaian = `${cleanedItems.slice(0, -1).join(', ')}, dan ${cleanedItems[cleanedItems.length - 1]}`;
+                }
+
+                const safeGabungan = escapeHtmlText(gabunganCapaian);
+
+                if (score >= 90) return `Menunjukkan penguasaan yang sangat baik dalam ${safeGabungan}.`;
+                if (score >= 75) return `Menunjukkan penguasaan yang baik dalam ${safeGabungan}.`;
+                if (score >= 60) return `Menunjukkan penguasaan yang cukup baik dalam ${safeGabungan}, namun masih perlu pendampingan pada beberapa kompetensi dasar.`;
+                return `Perlu bimbingan lebih lanjut dan remedial secara intensif dalam ${safeGabungan}.`;
+            }
+
+            const safeMapel = escapeHtmlText(subjectName);
+            if (score >= 90) return `Menunjukkan penguasaan yang sangat baik dalam memahami dan menganalisis capaian pembelajaran materi ${safeMapel}.`;
+            if (score >= 75) return `Menunjukkan penguasaan yang baik dalam memahami konsep dasar materi ${safeMapel}.`;
+            if (score >= 60) return `Cukup menguasai materi ${safeMapel}, namun masih perlu pendampingan pada beberapa kompetensi dasar.`;
+            return `Perlu bimbingan lebih lanjut dan remedial secara intensif dalam memahami capaian pembelajaran materi ${safeMapel}.`;
+        }
+
         function updateDeskripsiRapor(element, targetId, subjectName) {
             let score = parseInt(element.innerText.trim());
             const target = document.getElementById(targetId);
             if (isNaN(score)) { element.innerText = '0'; score = 0; }
             if (score > 100) { element.innerText = '100'; score = 100; }
             if (score < 0) { element.innerText = '0'; score = 0; }
+            if (!target) return;
 
-            let desc = '';
-            if (score >= 90) desc = `Menunjukkan penguasaan yang sangat baik dalam memahami dan menganalisis capaian pembelajaran materi ${subjectName}.`;
-            else if (score >= 75) desc = `Menunjukkan penguasaan yang baik dalam memahami konsep dasar materi ${subjectName}.`;
-            else if (score >= 60) desc = `Cukup menguasai materi ${subjectName}, namun masih perlu pendampingan pada beberapa kompetensi dasar.`;
-            else desc = `Perlu bimbingan lebih lanjut dan remedial secara intensif dalam memahami capaian pembelajaran materi ${subjectName}.`;
-            
-            target.innerText = desc;
+            const studentId = target.getAttribute('data-studentid');
+            const customCapaian = (studentId && appData.capaianKompetensi && appData.capaianKompetensi[studentId] && Array.isArray(appData.capaianKompetensi[studentId][subjectName]))
+                ? appData.capaianKompetensi[studentId][subjectName].filter(item => item && item.trim() !== '')
+                : [];
+
+            target.innerHTML = buildCapaianDeskripsi(score, subjectName, customCapaian);
         }
 
         function renderKalender(container) {
@@ -3892,37 +4038,41 @@
 
         let deferredPrompt;
         function initPWA() {
-            const manifestData = {
-                "name": "SIAKAD SMPN 6 Mamosalato", "short_name": "SIAKAD", "start_url": "./", "display": "standalone",
-                "background_color": "#f8fafc", "theme_color": "#1e3a8a", "description": "Sistem Informasi Akademik",
-                "icons": [{"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 512'%3E%3Cpath fill='%232563eb' d='M320 32c-8.1 0-16.1 1.4-23.7 4.1L15.8 137.4C6.3 140.9 0 149.9 0 160s6.3 19.1 15.8 22.6l57.9 20.9C57.3 229.3 48 259.8 48 291.9v28.1c0 28.4-10.8 57.7-22.3 80.8c-6.5 13-13.9 25.8-22.5 37.6C0 442.7-.9 448.3 .9 453.4s6 8.9 11.2 10.2l64 16c4.2 1.1 8.7 .3 12.4-2s6.3-6.1 7.1-10.4c8.6-42.8 4.3-81.2-2.1-108.7C90.3 344.3 86 329.8 80 316.5V291.9c0-30.2 10.2-58.7 27.9-81.5c12.9-15.5 29.6-28 49.2-35.7l91-32.8C271.9 150.6 295.6 153.6 320 153.6s48.1-3 71.9-11.7l170.8 61.6c9.5 3.4 15.8 12.5 15.8 22.6s-6.3 19.1-15.8 22.6l-67.6 24.4c-9.1 3.3-13.8 13.3-10.5 22.4s13.3 13.8 22.4 10.5l67.6-24.4c19.1-6.9 31.8-25.1 31.8-45.3s-12.7-38.4-31.8-45.3L343.7 36.1C336.1 33.4 328.1 32 320 32zM211.3 219.7C243.6 231.2 280.9 238.4 320 238.4s76.4-7.2 108.7-18.7c-5 11.6-11.4 22.5-19.1 32.5c-23.7 30.6-59.5 50.3-99.3 53.6c-4.4 .4-8.8 .6-13.2 .6s-8.8-.2-13.2-.6c-39.7-3.4-75.6-23-99.3-53.6c-7.7-10-14.1-20.9-19.1-32.5zM224 336c0-8.8-7.2-16-16-16s-16 7.2-16 16v20.8c0 30.6 17.6 57.9 44.6 70.9l80 38.6c11.9 5.8 25.4 5.8 37.3 0l80-38.6c27-13 44.6-40.3 44.6-70.9V336c0-8.8-7.2-16-16-16s-16 7.2-16 16v20.8c0 15.3-8.8 28.9-22.3 35.5l-80 38.6c-5.9 2.9-12.7 2.9-18.7 0l-80-38.6c-13.5-6.5-22.3-20.2-22.3-35.5V336z'/%3E%3C/svg%3E", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable"}]
-            };
-            const manifestURL = URL.createObjectURL(new Blob([JSON.stringify(manifestData)], { type: 'application/json' }));
-            document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+            try {
+                const manifestData = {
+                    "name": "SIAKAD SMPN 6 Mamosalato", "short_name": "SIAKAD", "start_url": "./", "display": "standalone",
+                    "background_color": "#f8fafc", "theme_color": "#1e3a8a", "description": "Sistem Informasi Akademik",
+                    "icons": [{"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 512'%3E%3Cpath fill='%232563eb' d='M320 32c-8.1 0-16.1 1.4-23.7 4.1L15.8 137.4C6.3 140.9 0 149.9 0 160s6.3 19.1 15.8 22.6l57.9 20.9C57.3 229.3 48 259.8 48 291.9v28.1c0 28.4-10.8 57.7-22.3 80.8c-6.5 13-13.9 25.8-22.5 37.6C0 442.7-.9 448.3 .9 453.4s6 8.9 11.2 10.2l64 16c4.2 1.1 8.7 .3 12.4-2s6.3-6.1 7.1-10.4c8.6-42.8 4.3-81.2-2.1-108.7C90.3 344.3 86 329.8 80 316.5V291.9c0-30.2 10.2-58.7 27.9-81.5c12.9-15.5 29.6-28 49.2-35.7l91-32.8C271.9 150.6 295.6 153.6 320 153.6s48.1-3 71.9-11.7l170.8 61.6c9.5 3.4 15.8 12.5 15.8 22.6s-6.3 19.1-15.8 22.6l-67.6 24.4c-9.1 3.3-13.8 13.3-10.5 22.4s13.3 13.8 22.4 10.5l67.6-24.4c19.1-6.9 31.8-25.1 31.8-45.3s-12.7-38.4-31.8-45.3L343.7 36.1C336.1 33.4 328.1 32 320 32zM211.3 219.7C243.6 231.2 280.9 238.4 320 238.4s76.4-7.2 108.7-18.7c-5 11.6-11.4 22.5-19.1 32.5c-23.7 30.6-59.5 50.3-99.3 53.6c-4.4 .4-8.8 .6-13.2 .6s-8.8-.2-13.2-.6c-39.7-3.4-75.6-23-99.3-53.6c-7.7-10-14.1-20.9-19.1-32.5zM224 336c0-8.8-7.2-16-16-16s-16 7.2-16 16v20.8c0 30.6 17.6 57.9 44.6 70.9l80 38.6c11.9 5.8 25.4 5.8 37.3 0l80-38.6c27-13 44.6-40.3 44.6-70.9V336c0-8.8-7.2-16-16-16s-16 7.2-16 16v20.8c0 15.3-8.8 28.9-22.3 35.5l-80 38.6c-5.9 2.9-12.7 2.9-18.7 0l-80-38.6c-13.5-6.5-22.3-20.2-22.3-35.5V336z'/%3E%3C/svg%3E", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable"}]
+                };
+                const manifestURL = URL.createObjectURL(new Blob([JSON.stringify(manifestData)], { type: 'application/json' }));
+                const manifestEl = document.getElementById('pwa-manifest');
+                if (manifestEl) manifestEl.setAttribute('href', manifestURL);
 
-            if ('serviceWorker' in navigator) {
-                const swCode = `self.addEventListener('install', e => { self.skipWaiting(); }); self.addEventListener('activate', e => { e.waitUntil(clients.claim()); }); self.addEventListener('fetch', e => { if (e.request.url.includes('firestore') || e.request.url.includes('firebase')) return; e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });`;
-                navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }))).catch(() => {});
-            }
+                if ('serviceWorker' in navigator) {
+                    const swCode = `self.addEventListener('install', e => { self.skipWaiting(); }); self.addEventListener('activate', e => { e.waitUntil(clients.claim()); }); self.addEventListener('fetch', e => { if (e.request.url.includes('firestore') || e.request.url.includes('firebase')) return; e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });`;
+                    navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }))).catch(() => {});
+                }
 
-            const installBtn = document.getElementById('installAppBtn');
-            if (installBtn) {
-                installBtn.classList.remove('hidden'); installBtn.classList.add('flex');
-                installBtn.addEventListener('click', async () => {
-                    if (deferredPrompt) { deferredPrompt.prompt(); const { outcome } = await deferredPrompt.userChoice; deferredPrompt = null; } 
-                    else { showAppDialog('alert', 'Cara Instal Aplikasi', 'Di HP: Pilih "Tambahkan ke Layar Utama" (Add to Home Screen) dari menu browser.\n\nDi Laptop: Klik ikon install (monitor) di bilah alamat browser.'); }
-                });
+                const installBtn = document.getElementById('installAppBtn');
+                if (installBtn) {
+                    installBtn.classList.remove('hidden'); installBtn.classList.add('flex');
+                    installBtn.addEventListener('click', async () => {
+                        if (deferredPrompt) { deferredPrompt.prompt(); const { outcome } = await deferredPrompt.userChoice; deferredPrompt = null; } 
+                        else { showAppDialog('alert', 'Cara Instal Aplikasi', 'Di HP: Pilih "Tambahkan ke Layar Utama" (Add to Home Screen) dari menu browser.\n\nDi Laptop: Klik ikon install (monitor) di bilah alamat browser.'); }
+                    });
+                }
+                window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+                window.addEventListener('appinstalled', () => { deferredPrompt = null; showToast('Aplikasi berhasil dipasang!'); if (installBtn) installBtn.classList.add('hidden'); });
+            } catch (e) {
+                console.warn('PWA init skipped:', e);
             }
-            window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
-        window.addEventListener('appinstalled', () => { deferredPrompt = null; showToast('Aplikasi berhasil dipasang!'); installBtn.classList.add('hidden'); });
         }
         initPWA();
 
-        window.handleLogin = handleLogin; window.handleLogout = handleLogout; window.logout = logout; window.navigate = navigate; window.toggleSubMenu = toggleSubMenu; window.openPersonModal = openPersonModal; window.closeModal = closeModal; window.savePerson = savePerson; window.deletePerson = deletePerson; window.editPerson = editPerson; window.openDocumentModal = openDocumentModal; window.uploadDocument = uploadDocument; window.downloadDocument = downloadDocument; window.deleteDocument = deleteDocument; window.setGrade = setGrade; window.setClass = setClass; window.addKelas = addKelas; window.deleteKelas = deleteKelas; window.saveWaliKelas = saveWaliKelas; window.updateRaporSiswaList = updateRaporSiswaList; window.generateRapor = generateRapor; window.updateDeskripsiRapor = updateDeskripsiRapor; window.generateSKTemplate = generateSKTemplate; window.prosesUploadLogo = prosesUploadLogo; window.hapusLogo = hapusLogo; window.executeConfirm = executeConfirm; window.closeAppDialog = closeAppDialog; window.showAppDialog = showAppDialog; window.togglePasswordVisibility = togglePasswordVisibility; window.openAcademicActionModal = openAcademicActionModal; window.updateAcademicActionOptions = updateAcademicActionOptions; window.saveAcademicAction = saveAcademicAction; window.openPegawaiActionModal = openPegawaiActionModal; window.updatePegawaiActionOptions = updatePegawaiActionOptions; window.savePegawaiAction = savePegawaiAction; window.openSekolahDocModal = openSekolahDocModal; window.saveSekolahDoc = saveSekolahDoc; window.downloadSekolahDoc = downloadSekolahDoc; window.deleteSekolahDoc = deleteSekolahDoc; window.renderInputNilai = renderInputNilai; window.updateInputNilaiSiswaList = updateInputNilaiSiswaList; window.saveNilaiSiswa = saveNilaiSiswa; window.renderJadwal = renderJadwal; window.updateJadwalTable = updateJadwalTable; window.saveJadwal = saveJadwal; window.printJadwal = printJadwal; window.renderKalender = renderKalender; window.openKalenderModal = openKalenderModal; window.saveKalender = saveKalender; window.deleteKalender = deleteKalender; window.saveProfilSekolah = saveProfilSekolah;
+        window.handleLogin = handleLogin; window.handleLogout = handleLogout; window.logout = logout; window.navigate = navigate; window.toggleSubMenu = toggleSubMenu; window.openPersonModal = openPersonModal; window.closeModal = closeModal; window.savePerson = savePerson; window.deletePerson = deletePerson; window.editPerson = editPerson; window.openDocumentModal = openDocumentModal; window.uploadDocument = uploadDocument; window.downloadDocument = downloadDocument; window.deleteDocument = deleteDocument; window.setGrade = setGrade; window.setClass = setClass; window.addKelas = addKelas; window.deleteKelas = deleteKelas; window.saveWaliKelas = saveWaliKelas; window.updateRaporSiswaList = updateRaporSiswaList; window.generateRapor = generateRapor; window.updateDeskripsiRapor = updateDeskripsiRapor; window.generateCustomSurat = generateCustomSurat; window.generateSKTemplate = generateSKTemplate; window.prosesUploadLogo = prosesUploadLogo; window.hapusLogo = hapusLogo; window.executeConfirm = executeConfirm; window.closeAppDialog = closeAppDialog; window.showAppDialog = showAppDialog; window.togglePasswordVisibility = togglePasswordVisibility; window.openAcademicActionModal = openAcademicActionModal; window.updateAcademicActionOptions = updateAcademicActionOptions; window.saveAcademicAction = saveAcademicAction; window.openPegawaiActionModal = openPegawaiActionModal; window.updatePegawaiActionOptions = updatePegawaiActionOptions; window.savePegawaiAction = savePegawaiAction; window.openSekolahDocModal = openSekolahDocModal; window.saveSekolahDoc = saveSekolahDoc; window.downloadSekolahDoc = downloadSekolahDoc; window.deleteSekolahDoc = deleteSekolahDoc; window.renderInputNilai = renderInputNilai; window.updateInputNilaiSiswaList = updateInputNilaiSiswaList; window.saveNilaiSiswa = saveNilaiSiswa; window.addCapaianInput = addCapaianInput; window.removeCapaianInput = removeCapaianInput; window.renderJadwal = renderJadwal; window.updateJadwalTable = updateJadwalTable; window.saveJadwal = saveJadwal; window.printJadwal = printJadwal; window.renderKalender = renderKalender; window.openKalenderModal = openKalenderModal; window.saveKalender = saveKalender; window.deleteKalender = deleteKalender; window.saveProfilSekolah = saveProfilSekolah;
+        window.triggerRender = () => renderContent(currentCategory);
 
-        window.triggerRender = function() { if (typeof renderContent === 'function' && typeof currentCategory !== 'undefined') renderContent(currentCategory); };
-
-        window.onload = function() {
+        window.onload = () => {
             const isLoggedIn = sessionStorage.getItem('siakad_logged_in');
             const loginScreen = document.getElementById('loginScreen');
             
@@ -3976,7 +4126,13 @@
                         }
                     } else {
                         const localDataStr = localStorage.getItem('siakadData');
-                        if (localDataStr) setDoc(docRef, JSON.parse(localDataStr)).catch(e => console.error(e));
+                        if (localDataStr) {
+                            try {
+                                setDoc(docRef, JSON.parse(localDataStr)).catch(e => console.error(e));
+                            } catch (parseErr) {
+                                console.error('Invalid local data:', parseErr);
+                            }
+                        }
                     }
                 }, (error) => {
                     const status = document.getElementById('loginDbStatus');
@@ -3989,7 +4145,7 @@
                     catch (e) {
                         if(e.code === 'resource-exhausted') {
                             if(typeof window.showAppDialog === 'function') window.showAppDialog('alert', 'Kapasitas Penuh', 'Kapasitas penyimpanan database telah penuh. Silakan hapus data yang tidak diperlukan.');
-                            else alert('Kapasitas penyimpanan sistem penuh.');
+                            else console.error('Kapasitas penyimpanan sistem penuh.');
                         }
                         throw e;
                     }
