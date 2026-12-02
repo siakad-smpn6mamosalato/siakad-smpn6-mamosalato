@@ -2696,14 +2696,14 @@
                             <span class="ekskul-row-num text-xs font-bold border rounded-lg w-7 h-8 flex items-center justify-center flex-shrink-0 ${badgeClass}">${number}.</span>
                             <input type="text" list="${datalistId}" value="${escapeHtmlText(item.kegiatan || '')}" placeholder="${placeholderKegiatan}" class="ekskul-kegiatan flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 ${focusClass} outline-none bg-white font-medium">
                         </div>
-                        <div class="flex items-center gap-2 sm:w-64">
-                            <select class="ekskul-predikat flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 ${focusClass} outline-none bg-white font-medium text-gray-700">
+                        <div class="flex items-center gap-2 w-full sm:w-80 flex-shrink-0">
+                            <select class="ekskul-predikat flex-1 min-w-0 w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 ${focusClass} outline-none bg-white font-medium text-gray-700">
                                 <option value="">-- Pilih Predikat --</option>
                                 ${hasCustomPredikat ? `<option value="${escapeHtmlText(currentPredikat)}" selected>${escapeHtmlText(currentPredikat)}</option>` : ''}
                                 ${predikatOptions.map(opt => `<option value="${escapeHtmlText(opt)}" ${currentPredikat === opt ? 'selected' : ''}>${escapeHtmlText(opt)}</option>`).join('')}
                             </select>
-                            <button type="button" onclick="removeEkskulRow(this, '${jenis}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors flex-shrink-0" title="Hapus baris ini">
-                                <i class="fas fa-times"></i>
+                            <button type="button" onclick="removeEkskulRow(this, '${jenis}')" class="text-red-600 hover:text-white bg-red-50 hover:bg-red-600 border border-red-200 px-2.5 py-2 rounded-lg transition-colors flex-shrink-0 flex items-center gap-1 text-xs font-semibold" title="Hapus kolom ini">
+                                <i class="fas fa-trash-alt"></i> <span class="hidden sm:inline">Hapus</span>
                             </button>
                         </div>
                     </div>
@@ -2746,6 +2746,26 @@
                 const kInput = currentItem.querySelector('.ekskul-kegiatan');
                 const pSelect = currentItem.querySelector('.ekskul-predikat');
                 const ketInput = currentItem.querySelector('.ekskul-keterangan');
+                if (kInput) { kInput.value = ''; kInput.focus(); }
+                if (pSelect) pSelect.value = '';
+                if (ketInput) ketInput.value = '';
+            }
+        }
+
+        // Menghapus kolom terakhir jika guru kelebihan menambah kolom Ekstrakurikuler atau Kokurikuler
+        function removeLastEkskulRow(jenis) {
+            const listEl = document.getElementById(`ekskul-list-${jenis}`);
+            if (!listEl) return;
+
+            const items = listEl.querySelectorAll('.ekskul-item-row');
+            if (items.length > 1) {
+                items[items.length - 1].remove();
+                renumberEkskulRows(jenis);
+            } else if (items.length === 1) {
+                const lastItem = items[0];
+                const kInput = lastItem.querySelector('.ekskul-kegiatan');
+                const pSelect = lastItem.querySelector('.ekskul-predikat');
+                const ketInput = lastItem.querySelector('.ekskul-keterangan');
                 if (kInput) { kInput.value = ''; kInput.focus(); }
                 if (pSelect) pSelect.value = '';
                 if (ketInput) ketInput.value = '';
@@ -2952,9 +2972,14 @@
                                     <p class="text-xs text-amber-700">Kegiatan pengembangan bakat & minat (Pramuka, PMR, Olahraga, Seni, dll).</p>
                                 </div>
                             </div>
-                            <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5 flex-shrink-0">
-                                <i class="fas fa-plus"></i> Tambah
-                            </button>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <button type="button" onclick="removeLastEkskulRow('ekstrakurikuler')" class="px-3 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5" title="Hapus kolom terakhir">
+                                    <i class="fas fa-minus"></i> <span class="hidden sm:inline">Hapus Kolom</span>
+                                </button>
+                                <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
+                                    <i class="fas fa-plus"></i> Tambah
+                                </button>
+                            </div>
                         </div>
                         <div class="p-4 sm:p-5">
                             <div id="ekskul-list-ekstrakurikuler" class="space-y-3">
@@ -2977,9 +3002,14 @@
                                     <p class="text-xs text-teal-700">Kegiatan penguatan kompetensi & karakter (Projek P5, Literasi, Numerasi, dll).</p>
                                 </div>
                             </div>
-                            <button type="button" onclick="addEkskulRow('kokurikuler')" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5 flex-shrink-0">
-                                <i class="fas fa-plus"></i> Tambah
-                            </button>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <button type="button" onclick="removeLastEkskulRow('kokurikuler')" class="px-3 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5" title="Hapus kolom terakhir">
+                                    <i class="fas fa-minus"></i> <span class="hidden sm:inline">Hapus Kolom</span>
+                                </button>
+                                <button type="button" onclick="addEkskulRow('kokurikuler')" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
+                                    <i class="fas fa-plus"></i> Tambah
+                                </button>
+                            </div>
                         </div>
                         <div class="p-4 sm:p-5">
                             <div id="ekskul-list-kokurikuler" class="space-y-3">
@@ -7100,6 +7130,7 @@
         window.selectEkskulStudentFromTable = selectEkskulStudentFromTable;
         window.addEkskulRow = addEkskulRow;
         window.removeEkskulRow = removeEkskulRow;
+        window.removeLastEkskulRow = removeLastEkskulRow;
         window.saveEkskulKokurikuler = saveEkskulKokurikuler;
         window.renderKehadiran = renderKehadiran;
         window.updateKehadiranSiswaList = updateKehadiranSiswaList;
