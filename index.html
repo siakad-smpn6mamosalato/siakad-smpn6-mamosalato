@@ -334,6 +334,11 @@
                         <span class="flex items-center gap-3"><i class="fas fa-school w-4"></i> Profil Sekolah</span>
                     </a>
                 </li>
+                <li id="li-akun_kepsek">
+                    <a href="#" onclick="navigate('akun_kepsek')" id="nav-akun_kepsek" class="nav-link flex items-center justify-between px-6 py-2 text-xs font-semibold text-blue-400 uppercase tracking-wider hover:text-white hover:bg-blue-800 transition-colors border-l-4 border-transparent focus:outline-none">
+                        <span class="flex items-center gap-3"><i class="fas fa-user-lock w-4"></i> Login Kepsek</span>
+                    </a>
+                </li>
             </ul>
         </nav>
         <div class="p-4 text-xs text-blue-400 border-t border-blue-800 text-center">
@@ -489,7 +494,7 @@
                     </div>
 
                     <div id="loginAksesFields" class="hidden mt-4 p-4 border border-blue-200 bg-blue-50 rounded-lg">
-                        <h4 class="text-sm font-semibold text-blue-800 mb-3 flex items-center gap-2"><i class="fas fa-key"></i> Akses Login (Khusus Guru)</h4>
+                        <h4 id="loginAksesTitle" class="text-sm font-semibold text-blue-800 mb-3 flex items-center gap-2"><i class="fas fa-key"></i> Akses Login (Khusus Guru)</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Username Login</label>
@@ -500,7 +505,7 @@
                                 <input type="text" id="inputPassword" placeholder="Contoh: rahasia123" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                             </div>
                         </div>
-                        <p class="text-[10px] text-gray-500 mt-2">*Kosongkan jika guru ini tidak diberikan akses login ke sistem.</p>
+                        <p id="loginAksesHint" class="text-[10px] text-gray-500 mt-2">*Kosongkan jika tidak diberikan akses login ke sistem.</p>
                     </div>
 
                     <div id="siswaFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
@@ -825,19 +830,29 @@
             const isAdmin = (user === 'adminsiakad@gmail.com' && pass === 'Siakad6mamos');
 
             const savedData = localStorage.getItem('siakadData');
-            if (savedData && (!appData.guru || appData.guru.length === 0)) {
+            if (savedData && ((!appData.guru || appData.guru.length === 0) && (!appData.kepsek || appData.kepsek.length === 0))) {
                 try { appData = JSON.parse(savedData); } catch(e){}
             }
-            
+
+            const kepsekMatch = appData.kepsek
+                ? appData.kepsek.find(k => k.username === user && k.password === pass && user !== '' && k.loginAktif !== false)
+                : null;
+            const akunKepsekFallback = (!kepsekMatch && appData.akunKepsek && appData.akunKepsek.aktif !== false && appData.akunKepsek.username === user && appData.akunKepsek.password === pass && user !== '')
+                ? appData.akunKepsek
+                : null;
             const guruMatch = appData.guru ? appData.guru.find(g => g.username === user && g.password === pass && user !== '') : null;
 
-            if (isSuperAdmin || isAdmin || guruMatch) {
+            if (isSuperAdmin || isAdmin || kepsekMatch || akunKepsekFallback || guruMatch) {
                 errorMsg.classList.add('hidden');
-                
+
                 let role = 'Guru';
                 let name = guruMatch ? guruMatch.name : '';
-                if (isSuperAdmin) { role = 'Super Admin'; name = 'Super Admin'; }
+                if (kepsekMatch || akunKepsekFallback) {
+                    role = 'Kepala Sekolah';
+                    name = kepsekMatch ? kepsekMatch.name : (akunKepsekFallback.nama || 'Kepala Sekolah');
+                }
                 if (isAdmin) { role = 'Administrator'; name = 'Administrator'; }
+                if (isSuperAdmin) { role = 'Super Admin'; name = 'Super Admin'; }
                 
                 sessionStorage.setItem('siakad_logged_in', 'true');
                 sessionStorage.setItem('siakad_role', role);
@@ -906,7 +921,8 @@
             masterCapaian: {},
             ekskulKokurikuler: {},
             kehadiran: {},
-            kkm: {}
+            kkm: {},
+            akunKepsek: null
         };
         
         let currentCategory = 'dashboard';
@@ -960,8 +976,15 @@
             sk: { title: 'Surat Keputusan (SK)', icon: 'fa-file-signature', color: 'text-rose-600', bg: 'bg-rose-100', type: 'sekolah' },
             suratMasuk: { title: 'Surat Masuk', icon: 'fa-inbox', color: 'text-teal-600', bg: 'bg-teal-100', type: 'sekolah' },
             suratKeluar: { title: 'Surat Keluar', icon: 'fa-paper-plane', color: 'text-amber-600', bg: 'bg-amber-100', type: 'sekolah' },
-            profil_sekolah: { title: 'Profil Sekolah', icon: 'fa-school', color: 'text-indigo-600', bg: 'bg-indigo-100' }
+            profil_sekolah: { title: 'Profil Sekolah', icon: 'fa-school', color: 'text-indigo-600', bg: 'bg-indigo-100' },
+            akun_kepsek: { title: 'User Login & Password Kepala Sekolah', icon: 'fa-user-lock', color: 'text-purple-600', bg: 'bg-purple-100' }
         };
+
+        // Helper hak akses penuh untuk Administrator, Super Admin, dan Kepala Sekolah
+        function hasFullAccess() {
+            const role = (sessionStorage.getItem('siakad_role') || '').toLowerCase();
+            return role.includes('admin') || role.includes('super') || role.includes('kepala');
+        }
 
         function initApp() {
             const savedData = localStorage.getItem('siakadData') || localStorage.getItem('siakatData');
@@ -1014,7 +1037,7 @@
             const elementsToHideForGuru = [
                 'label-data-induk', 'li-kepsek', 'li-guru', 'li-admin', 
                 'li-wali_kelas', 'li-keadaan_pegawai', 'li-buat-surat',
-                'buatSuratSubMenu', 'li-arsip', 'arsipSubMenu', 'li-pengaturan', 'li-profil_sekolah'
+                'buatSuratSubMenu', 'li-arsip', 'arsipSubMenu', 'li-pengaturan', 'li-profil_sekolah', 'li-akun_kepsek'
             ];
 
             elementsToHideForGuru.forEach(id => {
@@ -1105,7 +1128,7 @@
         function navigate(page) {
             const role = sessionStorage.getItem('siakad_role');
             if (role === 'Guru') {
-                const restrictedPages = ['kepsek', 'guru_aktif', 'guru_mutasi', 'guru_pensiun', 'guru_berhenti', 'admin_aktif', 'admin_mutasi', 'admin_pensiun', 'admin_berhenti', 'wali_kelas', 'keadaan_pegawai', 'pengaturan_logo', 'profil_sekolah'];
+                const restrictedPages = ['kepsek', 'guru_aktif', 'guru_mutasi', 'guru_pensiun', 'guru_berhenti', 'admin_aktif', 'admin_mutasi', 'admin_pensiun', 'admin_berhenti', 'wali_kelas', 'keadaan_pegawai', 'pengaturan_logo', 'profil_sekolah', 'akun_kepsek'];
                 if (restrictedPages.includes(page) || page.startsWith('surat_') || page.startsWith('sk_') || (categoryMap[page] && categoryMap[page].type === 'sekolah')) {
                     showAppDialog('alert', 'Akses Ditolak', 'Maaf, menu ini bersifat rahasia dan hanya dapat diakses oleh Administrator / Kepala Sekolah.');
                     return;
@@ -1204,6 +1227,9 @@
             } else if (page === 'profil_sekolah') {
                 title.innerText = 'Profil Sekolah';
                 renderProfilSekolah(main);
+            } else if (page === 'akun_kepsek') {
+                title.innerText = 'User Login & Password Kepala Sekolah';
+                renderAkunKepsek(main);
             } else if (page.startsWith('siswa_')) {
                 const catInfo = categoryMap[page];
                 title.innerText = catInfo.title;
@@ -1280,8 +1306,7 @@
         function renderSiswaView(info, container, page) {
             const isActiveView = page === 'siswa_aktif';
             
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const canManageStudent = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const canManageStudent = hasFullAccess();
             
             let html = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -1444,8 +1469,7 @@
             const catStr = info.cat; 
             const dataTarget = appData[catStr] || [];
             
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
             
             let btnClass = catStr === 'guru' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-orange-600 hover:bg-orange-700';
 
@@ -1540,8 +1564,8 @@
 
         function renderDataTable(category, info, container) {
             const dataTarget = appData[category] || [];
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
+            const isKepsekCat = (category === 'kepsek');
 
             let html = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -1554,7 +1578,10 @@
                             <p class="text-sm text-gray-500">Kelola informasi ${info.title.toLowerCase()}.</p>
                         </div>
                     </div>
-                    ${isAdmin ? `<button onclick="openPersonModal('${category}')" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Data</button>` : ''}
+                    <div class="flex flex-wrap gap-2">
+                        ${isKepsekCat && isAdmin ? `<button onclick="navigate('akun_kepsek')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"><i class="fas fa-user-lock"></i> Atur Login Kepsek</button>` : ''}
+                        ${isAdmin ? `<button onclick="openPersonModal('${category}')" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Data</button>` : ''}
+                    </div>
                 </div>
                 
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
@@ -1566,6 +1593,7 @@
                                     <th class="p-4 font-semibold">Nama Lengkap</th>
                                     <th class="p-4 font-semibold">NIP/NIK</th>
                                     <th class="p-4 font-semibold">Jabatan</th>
+                                    ${isKepsekCat ? `<th class="p-4 font-semibold text-center">Akses Login</th>` : ''}
                                     <th class="p-4 font-semibold text-center">Arsip Dok.</th>
                                     <th class="p-4 font-semibold text-center sticky right-0 bg-gray-50">Aksi</th>
                                 </tr>
@@ -1574,13 +1602,18 @@
             `;
             
             if (dataTarget.length === 0) { 
-                html += `<tr><td colspan="6" class="p-8 text-center text-gray-500">Belum ada data di kategori ini.</td></tr>`; 
+                html += `<tr><td colspan="${isKepsekCat ? '7' : '6'}" class="p-8 text-center text-gray-500">Belum ada data di kategori ini.</td></tr>`; 
             } else {
                 dataTarget.forEach((item, index) => {
                     const docCount = item.documents ? item.documents.length : 0;
+                    const hasLogin = Boolean(item.username && item.password);
+                    const isLoginActive = hasLogin && item.loginAktif !== false;
                     
                     let actionButtons = '';
                     if (isAdmin) {
+                        if (isKepsekCat) {
+                            actionButtons += `<button onclick="navigate('akun_kepsek')" class="text-purple-600 bg-purple-50 p-2 rounded-md mr-1 hover:bg-purple-100 transition-colors" title="Atur Username & Password"><i class="fas fa-key"></i></button>`;
+                        }
                         actionButtons += `<button onclick="editPerson('${category}', '${item.id}')" class="text-blue-500 bg-blue-50 p-2 rounded-md mr-1 hover:bg-blue-100 transition-colors" title="Edit Data"><i class="fas fa-edit"></i></button>`;
                         actionButtons += `<button onclick="deletePerson('${category}', '${item.id}')" class="text-red-500 bg-red-50 p-2 rounded-md hover:bg-red-100 transition-colors" title="Hapus Permanen"><i class="fas fa-trash"></i></button>`;
                     } else {
@@ -1592,7 +1625,8 @@
                             <td class="p-4 text-center text-gray-500">${index + 1}</td>
                             <td class="p-4 font-semibold text-gray-800">${item.name}</td>
                             <td class="p-4 text-gray-600">${item.id}</td>
-                            <td class="p-4 text-gray-600">${item.jabatan || '-'}</td>
+                            <td class="p-4 text-gray-600">${item.jabatan || (isKepsekCat ? 'Kepala Sekolah' : '-')}</td>
+                            ${isKepsekCat ? `<td class="p-4 text-center">${hasLogin ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${isLoginActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}"><i class="fas ${isLoginActive ? 'fa-check-circle' : 'fa-pause-circle'}"></i> ${escapeHtmlText(item.username)}</span>` : `<span class="text-xs text-gray-400 italic">Belum diatur</span>`}</td>` : ''}
                             <td class="p-4 text-center"><button onclick="openDocumentModal('${category}', '${item.id}')" class="px-3 py-1.5 rounded-full ${docCount>0?'bg-indigo-50 text-indigo-700 hover:bg-indigo-100':'bg-gray-100 text-gray-500 hover:bg-gray-200'} text-xs font-medium transition-colors"><i class="fas fa-link"></i> ${docCount} Link</button></td>
                             <td class="p-4 text-center sticky right-0 bg-white shadow-[-5px_0_10px_rgba(0,0,0,0.02)]">
                                 <div class="flex justify-center">
@@ -4077,8 +4111,7 @@
 
         function renderJadwal(container) {
             const semuaKelas = Object.values(appData.kelas).flat();
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
 
             container.innerHTML = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -4142,8 +4175,7 @@
                 return;
             }
 
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
             const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
             const kelasJadwal = (appData.jadwal && appData.jadwal[cls]) ? appData.jadwal[cls] : {};
 
@@ -5528,8 +5560,7 @@
         }
 
         function renderKalender(container) {
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
             const agendas = [...(appData.kalender || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
             const typeBadgeMap = {
@@ -5915,8 +5946,7 @@
 
         function renderSekolahDocs(category, info, container) {
             const docs = (appData.dokumenSekolah && appData.dokumenSekolah[category]) ? appData.dokumenSekolah[category] : [];
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
 
             let html = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -6115,6 +6145,313 @@
             });
         }
 
+        // Merender menu khusus pengaturan User Login & Password Kepala Sekolah
+        let activeAkunKepsekId = '';
+
+        function renderAkunKepsek(container) {
+            const kepsekList = appData.kepsek || [];
+            if (kepsekList.length > 0) {
+                if (!activeAkunKepsekId || !kepsekList.some(k => k.id === activeAkunKepsekId)) {
+                    activeAkunKepsekId = kepsekList[0].id;
+                }
+            } else {
+                activeAkunKepsekId = '';
+            }
+
+            let tableRows = '';
+            if (kepsekList.length === 0) {
+                const fb = appData.akunKepsek;
+                if (fb && fb.username && fb.password) {
+                    const isAktif = fb.aktif !== false;
+                    tableRows = `
+                        <tr class="bg-purple-50/50">
+                            <td class="p-4 text-center text-gray-500">1</td>
+                            <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(fb.nama || 'Kepala Sekolah')}</td>
+                            <td class="p-4 text-gray-500">-</td>
+                            <td class="p-4 font-mono font-semibold text-purple-700">${escapeHtmlText(fb.username)}</td>
+                            <td class="p-4 font-mono text-gray-600">••••••••</td>
+                            <td class="p-4 text-center">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isAktif ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${isAktif ? 'Aktif' : 'Nonaktif'}</span>
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    tableRows = `<tr><td colspan="6" class="p-8 text-center text-gray-500">Belum ada akun login Kepala Sekolah yang diatur.</td></tr>`;
+                }
+            } else {
+                kepsekList.forEach((k, idx) => {
+                    const hasCred = Boolean(k.username && k.password);
+                    const isAktif = hasCred && k.loginAktif !== false;
+                    const isSelected = activeAkunKepsekId === k.id;
+                    tableRows += `
+                        <tr class="hover:bg-purple-50/40 transition-colors ${isSelected ? 'bg-purple-50/70' : ''}">
+                            <td class="p-4 text-center text-gray-500">${idx + 1}</td>
+                            <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(k.name)}</td>
+                            <td class="p-4 text-gray-600">${escapeHtmlText(k.id)}</td>
+                            <td class="p-4 font-mono font-semibold ${hasCred ? 'text-purple-700' : 'text-gray-400 italic'}">${hasCred ? escapeHtmlText(k.username) : 'Belum diatur'}</td>
+                            <td class="p-4 font-mono text-gray-600">${hasCred ? '••••••••' : '-'}</td>
+                            <td class="p-4 text-center">
+                                ${hasCred
+                                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${isAktif ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${isAktif ? 'Aktif' : 'Nonaktif'}</span>`
+                                    : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Belum Ada</span>`}
+                                <button type="button" onclick="selectKepsekAccount('${escapeHtmlText(k.id)}')" class="ml-2 px-3 py-1 bg-purple-100 hover:bg-purple-600 text-purple-700 hover:text-white rounded-lg text-xs font-semibold transition-colors">
+                                    <i class="fas fa-edit mr-1"></i> Kelola
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-purple-100 text-purple-600 p-3 rounded-lg"><i class="fas fa-user-lock text-xl"></i></div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">User Login & Password Kepala Sekolah</h2>
+                            <p class="text-sm text-gray-500">Atur username dan password agar Kepala Sekolah dapat login dengan hak akses penuh ke SIAKAD.</p>
+                        </div>
+                    </div>
+                    <button onclick="saveAkunKepsek()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fas fa-save"></i> Simpan Akun Login
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-6">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-4 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                                <i class="fas fa-key"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800 text-base">Pengaturan Kredensial Login</h3>
+                                <p class="text-xs text-gray-500">Data tersimpan otomatis ke database lokal dan Cloud Firebase.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="resetAkunKepsek()" class="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                            <i class="fas fa-trash-alt"></i> Hapus Akses Login
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Data Kepala Sekolah</label>
+                            ${kepsekList.length > 0 ? `
+                            <select id="akunKepsekSelect" onchange="activeAkunKepsekId=this.value; loadAkunKepsekForm();" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none font-medium text-gray-700 bg-white">
+                                ${kepsekList.map(k => `<option value="${escapeHtmlText(k.id)}" ${activeAkunKepsekId === k.id ? 'selected' : ''}>${escapeHtmlText(k.name)} (NIP: ${escapeHtmlText(k.id)})</option>`).join('')}
+                            </select>` : `
+                            <input type="text" id="akunKepsekNamaFallback" value="${escapeHtmlText((appData.akunKepsek && appData.akunKepsek.nama) || 'Kepala Sekolah')}" placeholder="Nama Kepala Sekolah" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm">
+                            <p class="text-[11px] text-amber-600 mt-1"><i class="fas fa-info-circle mr-1"></i> Data induk Kepala Sekolah belum diisi; akun akan disimpan sebagai akun khusus Kepala Sekolah.</p>`}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Status Akses Login</label>
+                            <select id="akunKepsekStatus" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none font-medium text-gray-700 bg-white">
+                                <option value="aktif">Aktif (Bisa Login)</option>
+                                <option value="nonaktif">Nonaktif (Ditangguhkan)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Username Login *</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400"><i class="far fa-user"></i></span>
+                                <input type="text" id="akunKepsekUsername" placeholder="Contoh: kepsek.smpn6" autocomplete="off" class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Password Login *</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400"><i class="fas fa-lock"></i></span>
+                                <input type="password" id="akunKepsekPassword" placeholder="Masukkan password..." autocomplete="new-password" class="w-full pl-10 pr-11 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none text-sm font-medium">
+                                <button type="button" onclick="toggleKepsekPassVisibility('akunKepsekPassword', 'iconKepsekPass')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-purple-600">
+                                    <i id="iconKepsekPass" class="far fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Konfirmasi Password *</label>
+                            <div class="relative max-w-md">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400"><i class="fas fa-shield-alt"></i></span>
+                                <input type="password" id="akunKepsekPasswordConfirm" placeholder="Ketik ulang password yang sama..." autocomplete="new-password" class="w-full pl-10 pr-11 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none text-sm font-medium">
+                                <button type="button" onclick="toggleKepsekPassVisibility('akunKepsekPasswordConfirm', 'iconKepsekPassConfirm')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-purple-600">
+                                    <i id="iconKepsekPassConfirm" class="far fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 p-3.5 bg-purple-50 border border-purple-100 rounded-xl flex items-start gap-3 text-xs text-purple-800">
+                        <i class="fas fa-info-circle text-purple-600 text-base mt-0.5"></i>
+                        <div>
+                            <b>Hak Akses Kepala Sekolah:</b> Akun yang dibuat di sini dapat digunakan di halaman Login SIAKAD dan memiliki akses penuh untuk memantau Dashboard, Data Induk, Nilai, Rapor, Rekap Juara, Sertifikat, Jadwal, Surat Otomatis, serta Arsip Sekolah.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+                    <div class="p-4 sm:p-5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2">
+                            <i class="fas fa-list-alt text-purple-600"></i> Daftar Akun Kepala Sekolah
+                        </h3>
+                        <button type="button" onclick="navigate('kepsek')" class="text-xs font-semibold text-purple-600 hover:text-purple-800 flex items-center gap-1">
+                            <i class="fas fa-user-tie"></i> Ke Data Kepala Sekolah
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-white border-b border-gray-200 text-gray-600 text-xs uppercase tracking-wider">
+                                    <th class="p-4 font-bold w-12 text-center">No</th>
+                                    <th class="p-4 font-bold">Nama Kepala Sekolah</th>
+                                    <th class="p-4 font-bold">NIP</th>
+                                    <th class="p-4 font-bold">Username Login</th>
+                                    <th class="p-4 font-bold">Password</th>
+                                    <th class="p-4 font-bold text-center">Status & Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-sm">${tableRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            loadAkunKepsekForm();
+        }
+
+        function selectKepsekAccount(id) {
+            activeAkunKepsekId = id;
+            const sel = document.getElementById('akunKepsekSelect');
+            if (sel) sel.value = id;
+            loadAkunKepsekForm();
+        }
+
+        function loadAkunKepsekForm() {
+            const userInput = document.getElementById('akunKepsekUsername');
+            const passInput = document.getElementById('akunKepsekPassword');
+            const confirmInput = document.getElementById('akunKepsekPasswordConfirm');
+            const statusSelect = document.getElementById('akunKepsekStatus');
+            if (!userInput || !passInput || !statusSelect) return;
+
+            const kepsekList = appData.kepsek || [];
+            if (kepsekList.length > 0) {
+                const sel = document.getElementById('akunKepsekSelect');
+                const targetId = sel ? sel.value : activeAkunKepsekId;
+                const k = kepsekList.find(item => item.id === targetId) || kepsekList[0];
+                if (k) {
+                    activeAkunKepsekId = k.id;
+                    userInput.value = k.username || '';
+                    passInput.value = k.password || '';
+                    if (confirmInput) confirmInput.value = k.password || '';
+                    statusSelect.value = (k.loginAktif === false) ? 'nonaktif' : 'aktif';
+                }
+            } else {
+                const fb = appData.akunKepsek || {};
+                userInput.value = fb.username || '';
+                passInput.value = fb.password || '';
+                if (confirmInput) confirmInput.value = fb.password || '';
+                statusSelect.value = (fb.aktif === false) ? 'nonaktif' : 'aktif';
+            }
+        }
+
+        function toggleKepsekPassVisibility(inputId, iconId) {
+            const inp = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!inp || !icon) return;
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash', 'text-purple-600');
+            } else {
+                inp.type = 'password';
+                icon.classList.remove('fa-eye-slash', 'text-purple-600');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function saveAkunKepsek() {
+            const username = (document.getElementById('akunKepsekUsername')?.value || '').trim();
+            const password = (document.getElementById('akunKepsekPassword')?.value || '').trim();
+            const confirmPass = (document.getElementById('akunKepsekPasswordConfirm')?.value || '').trim();
+            const statusVal = document.getElementById('akunKepsekStatus')?.value || 'aktif';
+            const isAktif = (statusVal === 'aktif');
+
+            if (!username || !password) {
+                showAppDialog('alert', 'Data Belum Lengkap', 'Username Login dan Password Kepala Sekolah wajib diisi.');
+                return;
+            }
+            if (password.length < 4) {
+                showAppDialog('alert', 'Password Terlalu Pendek', 'Password minimal terdiri dari 4 karakter agar lebih aman.');
+                return;
+            }
+            if (password !== confirmPass) {
+                showAppDialog('alert', 'Password Tidak Cocok', 'Password dan Konfirmasi Password tidak sama. Silakan periksa kembali.');
+                return;
+            }
+
+            // Cek agar username tidak bentrok dengan akun Guru lain
+            const conflictGuru = (appData.guru || []).find(g => g.username && g.username === username);
+            if (conflictGuru) {
+                showAppDialog('alert', 'Username Sudah Digunakan', `Username "${username}" sudah dipakai oleh Guru (${conflictGuru.name}). Silakan pilih username lain.`);
+                return;
+            }
+
+            const kepsekList = appData.kepsek || [];
+            if (kepsekList.length > 0) {
+                const targetId = document.getElementById('akunKepsekSelect')?.value || activeAkunKepsekId;
+                const conflictKepsek = kepsekList.find(k => k.id !== targetId && k.username && k.username === username);
+                if (conflictKepsek) {
+                    showAppDialog('alert', 'Username Sudah Digunakan', `Username "${username}" sudah dipakai oleh ${conflictKepsek.name}.`);
+                    return;
+                }
+
+                const idx = kepsekList.findIndex(k => k.id === targetId);
+                if (idx !== -1) {
+                    appData.kepsek[idx].username = username;
+                    appData.kepsek[idx].password = password;
+                    appData.kepsek[idx].loginAktif = isAktif;
+                    activeAkunKepsekId = appData.kepsek[idx].id;
+                }
+            } else {
+                const namaFallback = (document.getElementById('akunKepsekNamaFallback')?.value || '').trim() || 'Kepala Sekolah';
+                appData.akunKepsek = {
+                    nama: namaFallback,
+                    username,
+                    password,
+                    aktif: isAktif
+                };
+            }
+
+            saveDataLocally().then(() => {
+                renderContent('akun_kepsek');
+                showToast('Akun Login Kepala Sekolah berhasil disimpan!', 'success');
+            });
+        }
+
+        function resetAkunKepsek() {
+            showAppDialog('confirm', 'Hapus Akses Login?', 'Username dan Password login untuk Kepala Sekolah terpilih akan dikosongkan. Lanjutkan?', () => {
+                const kepsekList = appData.kepsek || [];
+                if (kepsekList.length > 0) {
+                    const targetId = document.getElementById('akunKepsekSelect')?.value || activeAkunKepsekId;
+                    const idx = kepsekList.findIndex(k => k.id === targetId);
+                    if (idx !== -1) {
+                        appData.kepsek[idx].username = '';
+                        appData.kepsek[idx].password = '';
+                        appData.kepsek[idx].loginAktif = false;
+                    }
+                } else {
+                    appData.akunKepsek = null;
+                }
+
+                saveDataLocally().then(() => {
+                    renderContent('akun_kepsek');
+                    showToast('Akses login Kepala Sekolah berhasil dihapus.', 'success');
+                });
+            });
+        }
+
         function openPersonModal(category, id = null) {
             const modal = document.getElementById('personModal');
             document.getElementById('personForm').reset();
@@ -6122,16 +6459,29 @@
 
             const isSiswa = category.startsWith('siswa');
             const isGuru = category.startsWith('guru');
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isSysAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isKepsek = (category === 'kepsek');
+            const isSysAdmin = hasFullAccess();
 
             document.getElementById('formCategory').value = isSiswa ? 'siswa' : (isGuru ? 'guru' : (category.startsWith('admin') ? 'admin' : category));
             document.getElementById('kelasWrapper').classList.toggle('hidden', !isSiswa);
             document.getElementById('siswaFields').classList.toggle('hidden', !isSiswa);
             document.getElementById('pegawaiFields').classList.toggle('hidden', isSiswa);
             document.getElementById('guruMapelFields').classList.toggle('hidden', !isGuru);
-            document.getElementById('loginAksesFields').classList.toggle('hidden', !(isGuru && isSysAdmin));
+            document.getElementById('loginAksesFields').classList.toggle('hidden', !((isGuru || isKepsek) && isSysAdmin));
             document.getElementById('labelInputId').innerText = isSiswa ? 'NISN *' : 'Nomor Induk (NIP/NIK) *';
+
+            const loginTitleEl = document.getElementById('loginAksesTitle');
+            const loginHintEl = document.getElementById('loginAksesHint');
+            if (loginTitleEl) {
+                loginTitleEl.innerHTML = isKepsek
+                    ? '<i class="fas fa-user-lock"></i> Akses Login (Kepala Sekolah)'
+                    : '<i class="fas fa-key"></i> Akses Login (Khusus Guru)';
+            }
+            if (loginHintEl) {
+                loginHintEl.innerText = isKepsek
+                    ? '*Username dan Password ini digunakan Kepala Sekolah untuk masuk ke sistem SIAKAD.'
+                    : '*Kosongkan jika guru ini tidak diberikan akses login ke sistem.';
+            }
 
             if (isSiswa) {
                 const selectKelas = document.getElementById('inputKelas');
@@ -6173,7 +6523,7 @@
                         document.getElementById('inputTst').value = person.tst || '';
                         document.getElementById('inputPendidikan').value = person.pendidikan || '-';
                         document.getElementById('inputJurusan').value = person.jurusan || '';
-                        if (isGuru && isSysAdmin) {
+                        if ((isGuru || isKepsek) && isSysAdmin) {
                             document.getElementById('inputUsername').value = person.username || '';
                             document.getElementById('inputPassword').value = person.password || '';
                         }
@@ -6251,10 +6601,15 @@
 
                 if (isGuru) {
                     personObj.mapel = Array.from(document.querySelectorAll('.mapel-checkbox:checked')).map(cb => cb.value);
-                    const role = sessionStorage.getItem('siakad_role') || '';
-                    if (role.toLowerCase().includes('admin') || role.toLowerCase().includes('super')) {
+                    if (hasFullAccess()) {
                         personObj.username = document.getElementById('inputUsername').value.trim();
                         personObj.password = document.getElementById('inputPassword').value.trim();
+                    }
+                } else if (category === 'kepsek' && hasFullAccess()) {
+                    personObj.username = document.getElementById('inputUsername').value.trim();
+                    personObj.password = document.getElementById('inputPassword').value.trim();
+                    if (personObj.username && personObj.password) {
+                        personObj.loginAktif = (existingObj.loginAktif === false) ? false : true;
                     }
                 }
             }
@@ -6295,8 +6650,7 @@
             if (!person) return;
             document.getElementById('docModalSubtitle').innerText = `${person.name} (${person.id})`;
             
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
             
             const modalBody = document.querySelector('#documentModal .flex-1.flex');
             const addPanel = modalBody.children[0]; 
@@ -6325,8 +6679,7 @@
             if (!listEl) return;
 
             const docs = person.documents || [];
-            const role = sessionStorage.getItem('siakad_role') || '';
-            const isAdmin = role.toLowerCase().includes('admin') || role.toLowerCase().includes('super');
+            const isAdmin = hasFullAccess();
 
             if (docs.length === 0) {
                 listEl.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-sm"><i class="fas fa-folder-open text-3xl mb-2 block"></i>Belum ada link dokumen tersimpan.</div>`;
@@ -6723,6 +7076,12 @@
         window.uploadDocument = uploadDocument;
         window.deleteDocument = deleteDocument;
         window.executeConfirm = executeConfirm;
+        window.renderAkunKepsek = renderAkunKepsek;
+        window.selectKepsekAccount = selectKepsekAccount;
+        window.loadAkunKepsekForm = loadAkunKepsekForm;
+        window.toggleKepsekPassVisibility = toggleKepsekPassVisibility;
+        window.saveAkunKepsek = saveAkunKepsek;
+        window.resetAkunKepsek = resetAkunKepsek;
         window.triggerRender = () => renderContent(currentCategory);
 
         window.onload = () => {
