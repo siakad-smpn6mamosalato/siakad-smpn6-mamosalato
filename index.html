@@ -5733,19 +5733,19 @@
                             <p class="text-sm text-gray-500">Rekapitulasi Kepala Sekolah, Guru Aktif, dan Tenaga Administrasi.</p>
                         </div>
                     </div>
-                    <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
-                        <i class="fas fa-print"></i> Cetak Daftar Pegawai
+                    <button onclick="printKeadaanPegawai()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fas fa-print"></i> Cetak Daftar Pegawai (Landscape)
                     </button>
                 </div>
 
-                <div id="printArea" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
+                <div id="printArea" class="dkp-print-area bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
                     ${buildKopSuratHtml(true)}
                     <div class="text-center mb-4">
                         <h3 class="text-base font-bold uppercase underline">DAFTAR KEADAAN PEGAWAI (DKP)</h3>
                         <p class="text-xs text-gray-600">Total Pegawai Aktif: ${allPegawai.length} Orang</p>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
+                        <table class="dkp-table w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-gray-100 text-gray-700 font-bold">
                                     <th class="p-2.5 text-center border border-gray-300 w-10">No</th>
@@ -5762,8 +5762,8 @@
                             <tbody>${rowsHtml}</tbody>
                         </table>
                     </div>
-                    <div class="mt-8 flex justify-end text-xs">
-                        <div style="min-width:240px;">
+                    <div class="dkp-signature mt-8 flex justify-end text-xs" style="page-break-inside:avoid;break-inside:avoid;">
+                        <div style="min-width:260px;">
                             <p style="margin:0;white-space:nowrap;">Mamosalato, ${dateStr}</p>
                             <p style="margin:0 0 54px 0;">Kepala Sekolah,</p>
                             <p style="margin:0;font-weight:bold;text-decoration:underline;">${escapeHtmlText(kepsekName)}</p>
@@ -5772,6 +5772,68 @@
                     </div>
                 </div>
             `;
+        }
+
+        // Mencetak Daftar Keadaan Pegawai dalam format kertas A4 Landscape
+        function printKeadaanPegawai() {
+            const existingStyle = document.getElementById('tempKeadaanPegawaiLandscapeStyle');
+            if (existingStyle) existingStyle.remove();
+
+            const landscapeStyle = document.createElement('style');
+            landscapeStyle.id = 'tempKeadaanPegawaiLandscapeStyle';
+            landscapeStyle.innerHTML = `
+                @media print {
+                    @page { size: A4 landscape; margin: 10mm 12mm !important; }
+                    #printArea.dkp-print-area {
+                        width: 100% !important;
+                        border: none !important;
+                        box-shadow: none !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                        font-family: 'Times New Roman', serif !important;
+                        color: #000 !important;
+                    }
+                    #printArea.dkp-print-area .overflow-x-auto {
+                        overflow: visible !important;
+                    }
+                    #printArea.dkp-print-area table.dkp-table {
+                        width: 100% !important;
+                        border-collapse: collapse !important;
+                        font-size: 9pt !important;
+                    }
+                    #printArea.dkp-print-area table.dkp-table thead {
+                        display: table-header-group !important;
+                    }
+                    #printArea.dkp-print-area table.dkp-table tr {
+                        page-break-inside: avoid !important;
+                        break-inside: avoid !important;
+                    }
+                    #printArea.dkp-print-area table.dkp-table th,
+                    #printArea.dkp-print-area table.dkp-table td {
+                        border: 1px solid #000 !important;
+                        padding: 5px 6px !important;
+                        color: #000 !important;
+                    }
+                    #printArea.dkp-print-area table.dkp-table th {
+                        background-color: #f3f4f6 !important;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    #printArea.dkp-print-area .dkp-signature {
+                        page-break-inside: avoid !important;
+                        break-inside: avoid !important;
+                        font-size: 10pt !important;
+                    }
+                }
+            `;
+            document.head.appendChild(landscapeStyle);
+
+            const doCleanup = () => {
+                if (landscapeStyle.parentNode) landscapeStyle.parentNode.removeChild(landscapeStyle);
+                window.removeEventListener('afterprint', doCleanup);
+            };
+            window.addEventListener('afterprint', doCleanup);
+            window.print();
         }
 
         let activeSuratPage = '';
@@ -7082,6 +7144,7 @@
         window.toggleKepsekPassVisibility = toggleKepsekPassVisibility;
         window.saveAkunKepsek = saveAkunKepsek;
         window.resetAkunKepsek = resetAkunKepsek;
+        window.printKeadaanPegawai = printKeadaanPegawai;
         window.triggerRender = () => renderContent(currentCategory);
 
         window.onload = () => {
