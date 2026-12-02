@@ -45,7 +45,17 @@
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .a4-paper { width: 210mm; min-height: 297mm; padding: 20mm; margin: 0 auto; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); color: #000; line-height: 1.5; }
         .a4-paper:focus-visible { outline: 2px solid #3b82f6; outline-offset: 4px; }
-        @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; box-shadow: none; } @page { size: A4 portrait; margin: 0; } }
+        @media print {
+            html, body { height: auto !important; overflow: visible !important; display: block !important; background: #fff !important; }
+            aside#sidebar, header, #toastNotification, #loginScreen { display: none !important; }
+            body * { visibility: hidden; }
+            body > div, #mainContent, #mainContent > div { height: auto !important; overflow: visible !important; display: block !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100% !important; display: block !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; gap: 0 !important; background: #fff !important; }
+            #printArea .a4-paper { width: 100% !important; min-height: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+            #printArea .rapor-cover { min-height: 266mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; }
+            @page { size: A4 portrait; margin: 12mm 15mm; }
+        }
         @keyframes shake { 0%, 100% { transform: translateX(0); } 10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); } 20%, 40%, 60%, 80% { transform: translateX(5px); } }
     </style>
 </head>
@@ -3796,7 +3806,7 @@
             const alphaHari = (kehData.alpha !== undefined && kehData.alpha !== null && kehData.alpha !== '') ? Number(kehData.alpha) : 0;
 
             const page1 = `
-                <div class="a4-paper rapor-page fade-in" style="font-family: 'Times New Roman', serif; display: flex; flex-direction: column; justify-content: space-between; text-align: center; page-break-after: always;">
+                <div class="a4-paper rapor-page rapor-cover fade-in" style="font-family: 'Times New Roman', serif; display: flex; flex-direction: column; justify-content: space-between; text-align: center; page-break-after: always; break-after: page;">
                     <div style="margin-top: 30px;">
                         ${logoSekolahHtml}
                         <h1 style="font-size: 20pt; font-weight: bold; margin-top: 28px; letter-spacing: 1px;">RAPOR</h1>
@@ -3994,37 +4004,37 @@
                                 <td style="border: 1px solid black; padding: 6px;">Tanpa Keterangan</td>
                                 <td style="border: 1px solid black; padding: 6px; text-align: center;"><b>${alphaHari}</b> hari</td>
                             </tr>
-                        </tbody>
-                    </table>
-
-                    <div style="page-break-inside: avoid; margin-bottom: 18px;">
+                    <div style="page-break-inside: avoid; break-inside: avoid; margin-top: 12px;">
                         <p style="font-weight: bold; font-size: 10pt; margin-bottom: 5px;">G. CATATAN WALI KELAS</p>
-                        <div contenteditable="true" style="border: 1px solid black; padding: 10px; min-height: 48px; font-size: 9.5pt;">
+                        <div contenteditable="true" style="border: 1px solid black; padding: 8px 10px; min-height: 44px; font-size: 9.5pt; margin-bottom: 18px;">
                             Tetap semangat belajar, tingkatkan kedisiplinan, dan pertahankan prestasi yang sudah diraih.
                         </div>
-                    </div>
 
-                    <div style="margin-top: 24px; page-break-inside: avoid; font-size: 9.5pt;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
-                            <div style="width: 45%;">
-                                <p style="margin: 0;">Mengetahui,</p>
-                                <p style="margin: 0 0 60px 0;">Orang Tua / Wali,</p>
-                                <p style="margin: 0; font-weight: bold;">.............................................</p>
-                            </div>
-                            <div style="min-width: 260px;">
-                                <p style="margin: 0; white-space: nowrap;">Mamosalato, ${dateStr}</p>
-                                <p style="margin: 0 0 60px 0;">Wali Kelas,</p>
-                                <p style="margin: 0; font-weight: bold; text-decoration: underline;">${escapeHtmlText(waliName)}</p>
-                                <p style="margin: 0;">NIP. ${escapeHtmlText(waliNip)}</p>
-                            </div>
-                        </div>
-
-                        <div style="margin-top: 24px; text-align: center;">
-                            <p style="margin: 0;">Mengetahui,</p>
-                            <p style="margin: 0 0 60px 0;">Kepala Sekolah,</p>
-                            <p style="margin: 0; font-weight: bold; text-decoration: underline;">${escapeHtmlText(kepsekName)}</p>
-                            <p style="margin: 0;">NIP. ${escapeHtmlText(kepsekNip)}</p>
-                        </div>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; table-layout: fixed;">
+                            <tr>
+                                <td style="width: 50%; vertical-align: top; padding: 0 16px;">
+                                    <p style="margin: 0;">Mengetahui,</p>
+                                    <p style="margin: 0 0 56px 0;">Orang Tua / Wali,</p>
+                                    <p style="margin: 0; font-weight: bold;">.............................................</p>
+                                </td>
+                                <td style="width: 50%; vertical-align: top; padding: 0 8px 0 36px;">
+                                    <p style="margin: 0; white-space: nowrap;">Mamosalato, ${dateStr}</p>
+                                    <p style="margin: 0 0 56px 0;">Wali Kelas,</p>
+                                    <p style="margin: 0; font-weight: bold; text-decoration: underline;">${escapeHtmlText(waliName)}</p>
+                                    <p style="margin: 0;">NIP. ${escapeHtmlText(waliNip)}</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="padding-top: 22px; text-align: center; vertical-align: top;">
+                                    <div style="display: inline-block; text-align: left; min-width: 230px;">
+                                        <p style="margin: 0;">Mengetahui,</p>
+                                        <p style="margin: 0 0 56px 0;">Kepala Sekolah,</p>
+                                        <p style="margin: 0; font-weight: bold; text-decoration: underline;">${escapeHtmlText(kepsekName)}</p>
+                                        <p style="margin: 0;">NIP. ${escapeHtmlText(kepsekNip)}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
                     </div>
                 </div>
             `;
