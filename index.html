@@ -867,6 +867,14 @@
                 sessionStorage.setItem('siakad_logged_in', 'true');
                 sessionStorage.setItem('siakad_role', role);
                 sessionStorage.setItem('siakad_name', name);
+                sessionStorage.setItem('siakad_username', user);
+                if (guruMatch && role === 'Guru') {
+                    sessionStorage.setItem('siakad_user_id', guruMatch.id);
+                } else if (kepsekMatch && role === 'Kepala Sekolah') {
+                    sessionStorage.setItem('siakad_user_id', kepsekMatch.id);
+                } else {
+                    sessionStorage.removeItem('siakad_user_id');
+                }
                 
                 const loginScreen = document.getElementById('loginScreen');
                 if (loginScreen) loginScreen.classList.add('opacity-0');
@@ -888,6 +896,8 @@
                 sessionStorage.removeItem('siakad_logged_in');
                 sessionStorage.removeItem('siakad_role');
                 sessionStorage.removeItem('siakad_name');
+                sessionStorage.removeItem('siakad_username');
+                sessionStorage.removeItem('siakad_user_id');
                 
                 document.getElementById('loginUsername').value = '';
                 document.getElementById('loginPassword').value = '';
@@ -947,118 +957,181 @@
         let activeJadwalClass = ''; // Memori penyimpanan kelas yang sedang diedit jadwalnya
         let activeNilaiClass = ''; // Memori penyimpanan kelas untuk input nilai
         let activeNilaiMapel = ''; // Memori penyimpanan mapel untuk input nilai
+        let activeNilaiGuruFilter = ''; // Memori filter guru pengampu pada menu Input Nilai (khusus Admin/Kepsek)
         let activeNilaiMode = 'all'; // Mode tab input nilai: 'all' | 'pengetahuan' | 'keterampilan'
         let filterNilaiByAgama = false; // Opsi filter siswa sesuai agama mapel pada menu Input Nilai
         let activeMasterCapaianMapel = ''; // Memori penyimpanan mapel pada menu Capaian Kompetensi
+        let activeMasterCapaianGuruFilter = ''; // Memori filter guru pengampu pada menu Capaian Kompetensi (khusus Admin/Kepsek)
         let activeEkskulClass = ''; // Memori penyimpanan kelas pada menu Ekstrakurikuler & Kokurikuler
         let activeEkskulStudent = ''; // Memori penyimpanan siswa pada menu Ekstrakurikuler & Kokurikuler
         let activeKehadiranClass = ''; // Memori penyimpanan kelas pada menu Kehadiran Siswa
         let activeKkmGrade = 'VII'; // Memori penyimpanan jenjang kelas pada menu KKM Mata Pelajaran
+        let activeKkmGuruFilter = ''; // Memori filter guru pengampu pada menu KKM Mata Pelajaran (khusus Admin/Kepsek)
         let activeRekapClass = ''; // Memori penyimpanan kelas pada menu Rekap Nilai & Juara Kelas
-        let activeRekapMode = 'gabungan'; // Mode tampilan rekap: 'gabungan' | 'pengetahuan' | 'keterampilan'
-        let activeSertifikatClass = ''; // Memori penyimpanan kelas pada menu Cetak Sertifikat Juara
-        let activeSertifikatMode = 'gabungan'; // Dasar peringkat sertifikat: 'gabungan' | 'pengetahuan' | 'keterampilan'
+        let activeRekapMode = 'gabungan'; // Mode peringkat: 'gabungan' | 'pengetahuan' | 'keterampilan'
+        let activeSertifikatClass = ''; // Memori kelas pada menu Sertifikat Juara
+        let activeSertifikatMode = 'gabungan'; // Dasar peringkat Sertifikat Juara
         let activeSertifikatTarget = 'top3'; // Target cetak: 'top3' | '1' | '2' | '3' | 'manual'
-        let activeSertifikatTheme = 'klasik_emas'; // Tema visual sertifikat: 'klasik_emas' | 'biru_modern' | 'hijau_elegan'
+        let activeSertifikatTheme = 'klasik_emas'; // Tema desain sertifikat
 
         const categoryMap = {
-            kepsek: { title: 'Data Kepala Sekolah', icon: 'fa-user-tie', color: 'text-purple-600', bg: 'bg-purple-100' },
-            guru_aktif: { title: 'Daftar Guru Aktif', icon: 'fa-user-check', color: 'text-blue-600', bg: 'bg-blue-100', cat: 'guru' },
-            guru_mutasi: { title: 'Daftar Guru Mutasi (Pindah)', icon: 'fa-truck-moving', color: 'text-orange-600', bg: 'bg-orange-100', cat: 'guru' },
-            guru_pensiun: { title: 'Daftar Guru Purna Tugas (Pensiun)', icon: 'fa-medal', color: 'text-yellow-600', bg: 'bg-yellow-100', cat: 'guru' },
-            guru_berhenti: { title: 'Daftar Guru Keluar / Berhenti', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100', cat: 'guru' },
-            admin_aktif: { title: 'Tenaga Administrasi Aktif', icon: 'fa-users-cog', color: 'text-orange-600', bg: 'bg-orange-100', cat: 'admin' },
-            admin_mutasi: { title: 'Admin Mutasi (Pindah)', icon: 'fa-truck-moving', color: 'text-orange-600', bg: 'bg-orange-100', cat: 'admin' },
-            admin_pensiun: { title: 'Admin Purna Tugas (Pensiun)', icon: 'fa-medal', color: 'text-yellow-600', bg: 'bg-yellow-100', cat: 'admin' },
-            admin_berhenti: { title: 'Admin Keluar / Berhenti', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100', cat: 'admin' },
-            siswa_aktif: { title: 'Data Siswa Aktif', icon: 'fa-user-check', color: 'text-emerald-600', bg: 'bg-emerald-100' },
-            siswa_lulus: { title: 'Data Alumni (Lulus)', icon: 'fa-user-graduate', color: 'text-blue-600', bg: 'bg-blue-100' },
-            siswa_mutasi: { title: 'Data Mutasi (Pindah)', icon: 'fa-exchange-alt', color: 'text-orange-600', bg: 'bg-orange-100' },
-            siswa_keluar: { title: 'Siswa Berhenti / Keluar', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100' },
-            input_nilai: { title: 'Input Nilai Siswa', icon: 'fa-edit', color: 'text-indigo-600', bg: 'bg-indigo-100' },
-            capaian_kompetensi: { title: 'Capaian Kompetensi', icon: 'fa-bullseye', color: 'text-violet-600', bg: 'bg-violet-100' },
-            ekskul_kokurikuler: { title: 'Ekstrakurikuler & Kokurikuler', icon: 'fa-medal', color: 'text-amber-600', bg: 'bg-amber-100' },
-            kehadiran: { title: 'Kehadiran Siswa', icon: 'fa-user-check', color: 'text-sky-600', bg: 'bg-sky-100' },
-            kkm: { title: 'KKM Mata Pelajaran', icon: 'fa-sliders-h', color: 'text-rose-600', bg: 'bg-rose-100' },
-            rekap_nilai: { title: 'Rekap Nilai & Juara Kelas', icon: 'fa-trophy', color: 'text-yellow-600', bg: 'bg-yellow-100' },
-            sertifikat_juara: { title: 'Cetak Sertifikat Juara', icon: 'fa-award', color: 'text-amber-600', bg: 'bg-amber-100' },
-            jadwal: { title: 'Jadwal Pelajaran', icon: 'fa-calendar-alt', color: 'text-cyan-600', bg: 'bg-cyan-100' },
-            kalender: { title: 'Kalender Pendidikan', icon: 'fa-calendar-day', color: 'text-fuchsia-600', bg: 'bg-fuchsia-100' },
-            sk: { title: 'Surat Keputusan (SK)', icon: 'fa-file-signature', color: 'text-rose-600', bg: 'bg-rose-100', type: 'sekolah' },
-            suratMasuk: { title: 'Surat Masuk', icon: 'fa-inbox', color: 'text-teal-600', bg: 'bg-teal-100', type: 'sekolah' },
-            suratKeluar: { title: 'Surat Keluar', icon: 'fa-paper-plane', color: 'text-amber-600', bg: 'bg-amber-100', type: 'sekolah' },
-            profil_sekolah: { title: 'Profil Sekolah', icon: 'fa-school', color: 'text-indigo-600', bg: 'bg-indigo-100' },
-            akun_kepsek: { title: 'User Login & Password Kepala Sekolah', icon: 'fa-user-lock', color: 'text-purple-600', bg: 'bg-purple-100' }
+            kepsek: { title: 'Kepala Sekolah', icon: 'fa-user-tie', color: 'text-purple-600', bg: 'bg-purple-100' },
+            guru_aktif: { title: 'Guru Aktif', icon: 'fa-user-check', color: 'text-blue-600', bg: 'bg-blue-100', cat: 'guru' },
+            guru_mutasi: { title: 'Guru Mutasi (Pindah)', icon: 'fa-truck-moving', color: 'text-amber-600', bg: 'bg-amber-100', cat: 'guru' },
+            guru_pensiun: { title: 'Guru Purna Tugas (Pensiun)', icon: 'fa-medal', color: 'text-indigo-600', bg: 'bg-indigo-100', cat: 'guru' },
+            guru_berhenti: { title: 'Guru Berhenti / Keluar', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100', cat: 'guru' },
+            admin_aktif: { title: 'Tenaga Admin Aktif', icon: 'fa-user-check', color: 'text-orange-600', bg: 'bg-orange-100', cat: 'admin' },
+            admin_mutasi: { title: 'Admin Mutasi (Pindah)', icon: 'fa-truck-moving', color: 'text-amber-600', bg: 'bg-amber-100', cat: 'admin' },
+            admin_pensiun: { title: 'Admin Purna Tugas (Pensiun)', icon: 'fa-medal', color: 'text-indigo-600', bg: 'bg-indigo-100', cat: 'admin' },
+            admin_berhenti: { title: 'Admin Berhenti / Keluar', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100', cat: 'admin' },
+            siswa_aktif: { title: 'Manajemen Siswa Aktif', icon: 'fa-user-graduate', color: 'text-emerald-600', bg: 'bg-emerald-100', cat: 'siswa' },
+            siswa_lulus: { title: 'Alumni (Siswa Lulus)', icon: 'fa-user-graduate', color: 'text-blue-600', bg: 'bg-blue-100', cat: 'siswa' },
+            siswa_mutasi: { title: 'Siswa Mutasi (Pindah)', icon: 'fa-exchange-alt', color: 'text-amber-600', bg: 'bg-amber-100', cat: 'siswa' },
+            siswa_keluar: { title: 'Siswa Keluar / Berhenti', icon: 'fa-user-times', color: 'text-red-600', bg: 'bg-red-100', cat: 'siswa' },
+            sk: { title: 'Arsip SK Sekolah', icon: 'fa-file-signature', color: 'text-indigo-600', bg: 'bg-indigo-100', type: 'sekolah' },
+            suratMasuk: { title: 'Arsip Surat Masuk', icon: 'fa-inbox', color: 'text-emerald-600', bg: 'bg-emerald-100', type: 'sekolah' },
+            suratKeluar: { title: 'Arsip Surat Keluar', icon: 'fa-paper-plane', color: 'text-blue-600', bg: 'bg-blue-100', type: 'sekolah' }
         };
 
-        // Helper hak akses penuh untuk Administrator, Super Admin, dan Kepala Sekolah
+        // Memeriksa apakah pengguna memiliki hak akses penuh (Super Admin, Administrator, atau Kepala Sekolah)
         function hasFullAccess() {
-            const role = (sessionStorage.getItem('siakad_role') || '').toLowerCase();
-            return role.includes('admin') || role.includes('super') || role.includes('kepala');
+            const role = sessionStorage.getItem('siakad_role') || '';
+            return role === 'Super Admin' || role === 'Administrator' || role === 'Kepala Sekolah';
+        }
+
+        // Mengambil daftar kelas yang diampu oleh Guru yang sedang login sebagai Wali Kelas
+        function getLoggedInGuruWaliClasses() {
+            const role = sessionStorage.getItem('siakad_role') || '';
+            if (role !== 'Guru') return [];
+            const guru = getLoggedInGuruRecord();
+            if (!guru || !appData.waliKelas) return [];
+
+            const allClasses = Object.values(appData.kelas || {}).flat();
+            const assigned = Object.entries(appData.waliKelas)
+                .filter(([, guruId]) => guruId && String(guruId) === String(guru.id))
+                .map(([cls]) => cls);
+
+            // Pertahankan urutan sesuai daftar rombongan belajar sekolah
+            const ordered = allClasses.filter(cls => assigned.includes(cls));
+            assigned.forEach(cls => {
+                if (!ordered.includes(cls)) ordered.push(cls);
+            });
+            return ordered;
+        }
+
+        // Memeriksa apakah Guru yang sedang login ditetapkan sebagai Wali Kelas
+        function isLoggedInGuruWaliKelas() {
+            return getLoggedInGuruWaliClasses().length > 0;
+        }
+
+        // Memeriksa apakah pengguna berhak mengakses menu khusus Wali Kelas (Rekap Nilai & Juara, Sertifikat Juara, Rapor)
+        function canAccessWaliKelasMenus() {
+            if (hasFullAccess()) return true;
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                return isLoggedInGuruWaliKelas();
+            }
+            return false;
+        }
+
+        // Mengambil daftar kelas yang boleh diakses pada menu Rekap Nilai, Sertifikat Juara, dan Rapor
+        function getAllowedWaliClasses() {
+            const allClasses = Object.values(appData.kelas || {}).flat();
+            if (hasFullAccess()) return allClasses;
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                return getLoggedInGuruWaliClasses();
+            }
+            return allClasses;
+        }
+
+        // Mengatur tampilan item sidebar berdasarkan peran (Admin/Kepsek vs Guru vs Guru Wali Kelas)
+        function updateSidebarRoleVisibility() {
+            const role = sessionStorage.getItem('siakad_role') || '';
+            const isGuru = (role === 'Guru');
+            const canViewWaliMenus = canAccessWaliKelasMenus();
+
+            const adminOnlyMenuIds = [
+                'label-data-induk',
+                'li-kepsek',
+                'li-guru',
+                'li-admin',
+                'li-wali_kelas',
+                'li-keadaan_pegawai',
+                'li-buat-surat',
+                'li-arsip',
+                'li-pengaturan',
+                'li-profil_sekolah',
+                'li-akun_kepsek'
+            ];
+            const adminOnlySubMenuIds = ['guruSubMenu', 'adminSubMenu', 'buatSuratSubMenu', 'arsipSubMenu'];
+
+            adminOnlyMenuIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', isGuru);
+            });
+
+            if (isGuru) {
+                adminOnlySubMenuIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+            }
+
+            // Menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor hanya muncul untuk Admin/Kepsek atau Guru Wali Kelas
+            ['li-rekap_nilai', 'li-sertifikat_juara', 'li-rapor'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !canViewWaliMenus);
+            });
         }
 
         function initApp() {
-            const savedData = localStorage.getItem('siakadData') || localStorage.getItem('siakatData');
+            const savedData = localStorage.getItem('siakadData');
             if (savedData) {
                 try {
-                    appData = JSON.parse(savedData);
-                    if (!appData.kelas) {
-                        appData.kelas = { 'VII': ['VII'], 'VIII': ['VIII'], 'IX': ['IX'] };
-                        appData.siswa.forEach(s => { if(!s.kelas) s.kelas = 'VII'; });
+                    const parsed = JSON.parse(savedData);
+                    if (parsed && typeof parsed === 'object') {
+                        appData = { ...appData, ...parsed };
                     }
-                    if (!appData.dokumenSekolah) appData.dokumenSekolah = { sk: [], suratMasuk: [], suratKeluar: [] };
-                    if (!appData.pengaturan) appData.pengaturan = { logoKiri: null, logoKanan: null };
-                    if (!appData.waliKelas) appData.waliKelas = {};
-                    if (!appData.nilai) appData.nilai = {};
-                    if (!appData.nilaiDetail) appData.nilaiDetail = {};
-                    if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
-                    if (!appData.masterCapaian) appData.masterCapaian = {};
-                    if (!appData.ekskulKokurikuler) appData.ekskulKokurikuler = {};
-                    if (!appData.kehadiran) appData.kehadiran = {};
-                    if (!appData.kkm) appData.kkm = {};
-                    if (!appData.jadwal) appData.jadwal = {};
-                    if (!appData.kalender) appData.kalender = [];
-                    if (!appData.profilSekolah) {
-                        appData.profilSekolah = {
-                            nama: 'SMP NEGERI 6 MAMOSALATO', npsn: '70053044', alamat: 'Jln.H. Lawanreng Kec.Mamosalato',
-                            kodepos: '94968', email: 'smpnegeri6mamosalato@gmail.com', website: '-', desa: 'Mamosalato',
-                            kecamatan: 'Mamosalato', kabupaten: 'Morowali Utara', provinsi: 'Sulawesi Tengah', telepon: '-'
-                        };
-                    }
-                    saveDataLocally();
-                } catch(e) { console.error("Data error on init", e); seedData(); }
-            } else {
+                } catch (e) {
+                    console.error('Gagal membaca data lokal:', e);
+                }
+            }
+
+            if (!appData.kelas || Object.keys(appData.kelas).length === 0) {
+                appData.kelas = { 'VII': ['VII'], 'VIII': ['VIII'], 'IX': ['IX'] };
+            }
+            if (!appData.waliKelas) appData.waliKelas = {};
+            if (!appData.dokumenSekolah) appData.dokumenSekolah = { sk: [], suratMasuk: [], suratKeluar: [] };
+            if (!appData.pengaturan) appData.pengaturan = { logoKiri: null, logoKanan: null };
+            if (!appData.kalender) appData.kalender = [];
+            if (!appData.profilSekolah) appData.profilSekolah = {};
+            if (!appData.nilai) appData.nilai = {};
+            if (!appData.nilaiDetail) appData.nilaiDetail = {};
+            if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
+            if (!appData.masterCapaian) appData.masterCapaian = {};
+            if (!appData.ekskulKokurikuler) appData.ekskulKokurikuler = {};
+            if (!appData.kehadiran) appData.kehadiran = {};
+            if (!appData.kkm) appData.kkm = {};
+            if (!appData.jadwal) appData.jadwal = {};
+
+            const hasAnyPerson = (appData.kepsek && appData.kepsek.length > 0) ||
+                (appData.guru && appData.guru.length > 0) ||
+                (appData.admin && appData.admin.length > 0) ||
+                (appData.siswa && appData.siswa.length > 0);
+            if (!savedData && !hasAnyPerson) {
                 seedData();
             }
 
-            applyRoleAccess();
-            navigate('dashboard'); 
+            currentGrade = 'VII';
+            currentClass = (appData.kelas['VII'] && appData.kelas['VII'][0]) ? appData.kelas['VII'][0] : 'VII';
+
+            const userNameEl = document.getElementById('loggedUserName');
+            if (userNameEl) {
+                userNameEl.innerText = sessionStorage.getItem('siakad_name') || 'Administrator';
+            }
+
+            updateSidebarRoleVisibility();
             setupSidebarToggle();
-        }
-
-        function applyRoleAccess() {
-            const role = sessionStorage.getItem('siakad_role');
-            const name = sessionStorage.getItem('siakad_name');
-            
-            const nameEl = document.getElementById('loggedUserName');
-            if (nameEl && name) nameEl.innerText = name;
-
-            const isGuru = (role === 'Guru');
-            
-            const elementsToHideForGuru = [
-                'label-data-induk', 'li-kepsek', 'li-guru', 'li-admin', 
-                'li-wali_kelas', 'li-keadaan_pegawai', 'li-buat-surat',
-                'buatSuratSubMenu', 'li-arsip', 'arsipSubMenu', 'li-pengaturan', 'li-profil_sekolah', 'li-akun_kepsek'
-            ];
-
-            elementsToHideForGuru.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.style.display = '';
-                    if (isGuru) el.classList.add('hidden');
-                    else if (id !== 'buatSuratSubMenu' && id !== 'arsipSubMenu' && id !== 'siswaSubMenu' && id !== 'guruSubMenu' && id !== 'adminSubMenu' && id !== 'skSubMenu' && id !== 'lolosButuhSubMenu') el.classList.remove('hidden'); 
-                }
-            });
+            navigate('dashboard');
         }
 
         function seedData() {
@@ -1136,12 +1209,20 @@
         
         window.setAppData = function(data) { appData = data; };
 
+        let sidebarToggleBound = false;
+
         function navigate(page) {
             const role = sessionStorage.getItem('siakad_role');
             if (role === 'Guru') {
                 const restrictedPages = ['kepsek', 'guru_aktif', 'guru_mutasi', 'guru_pensiun', 'guru_berhenti', 'admin_aktif', 'admin_mutasi', 'admin_pensiun', 'admin_berhenti', 'wali_kelas', 'keadaan_pegawai', 'pengaturan_logo', 'profil_sekolah', 'akun_kepsek'];
                 if (restrictedPages.includes(page) || page.startsWith('surat_') || page.startsWith('sk_') || (categoryMap[page] && categoryMap[page].type === 'sekolah')) {
                     showAppDialog('alert', 'Akses Ditolak', 'Maaf, menu ini bersifat rahasia dan hanya dapat diakses oleh Administrator / Kepala Sekolah.');
+                    return;
+                }
+
+                const waliKelasPages = ['rekap_nilai', 'sertifikat_juara', 'rapor'];
+                if (waliKelasPages.includes(page) && !isLoggedInGuruWaliKelas()) {
+                    showAppDialog('alert', 'Khusus Wali Kelas', 'Maaf, menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor hanya dapat diakses oleh Guru yang ditetapkan sebagai Wali Kelas.');
                     return;
                 }
             }
@@ -1179,6 +1260,8 @@
         }
 
         function setupSidebarToggle() {
+            if (sidebarToggleBound) return;
+            sidebarToggleBound = true;
             const sidebar = document.getElementById('sidebar');
             document.getElementById('openSidebar').addEventListener('click', () => {
                 sidebar.classList.remove('hidden');
@@ -1656,6 +1739,11 @@
             const role = sessionStorage.getItem('siakad_role') || 'Pengguna';
             const name = sessionStorage.getItem('siakad_name') || 'Administrator';
             const isGuru = role === 'Guru';
+            const canViewWaliMenus = canAccessWaliKelasMenus();
+            const waliClasses = isGuru ? getLoggedInGuruWaliClasses() : [];
+            const waliBadgeHtml = (isGuru && waliClasses.length > 0)
+                ? ` &bull; <span class="bg-emerald-400/25 px-2 py-0.5 rounded text-white font-bold backdrop-blur-sm shadow-sm">Wali Kelas ${escapeHtmlText(waliClasses.join(', '))}</span>`
+                : '';
             
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             const todayStr = new Date().toLocaleDateString('id-ID', options);
@@ -1787,7 +1875,7 @@
                     <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
                         <div class="flex-1">
                             <h2 class="text-2xl sm:text-3xl font-black mb-2 tracking-tight">Selamat Datang, ${name}! 👋</h2>
-                            <p class="text-blue-100 text-sm sm:text-base max-w-xl font-medium leading-relaxed">Anda masuk sebagai <span class="bg-white/20 px-2 py-0.5 rounded text-white font-bold backdrop-blur-sm shadow-sm">${role}</span>. Berikut ringkasan data akademik SMPN 6 Mamosalato.</p>
+                            <p class="text-blue-100 text-sm sm:text-base max-w-xl font-medium leading-relaxed">Anda masuk sebagai <span class="bg-white/20 px-2 py-0.5 rounded text-white font-bold backdrop-blur-sm shadow-sm">${role}</span>${waliBadgeHtml}. Berikut ringkasan data akademik SMPN 6 Mamosalato.</p>
                             ${alertHtml}
                         </div>
                         <div class="inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-5 py-2.5 rounded-xl text-sm font-semibold border border-white/10 shadow-inner w-max h-max shrink-0 mt-2 md:mt-0">
@@ -1801,26 +1889,33 @@
                         <i class="fas fa-bolt text-yellow-500"></i>
                         <h3 class="text-gray-800 font-bold text-lg tracking-wide">Akses Cepat</h3>
                     </div>
-                    <div class="grid grid-cols-2 ${!isGuru ? 'sm:grid-cols-4' : 'sm:grid-cols-2 max-w-xl'} gap-3 sm:gap-5">
+                    <div class="grid grid-cols-2 ${!isGuru ? 'sm:grid-cols-4' : (canViewWaliMenus ? 'sm:grid-cols-3 max-w-3xl' : 'sm:grid-cols-2 max-w-xl')} gap-3 sm:gap-5">
                         <button onclick="navigate('siswa_aktif')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-emerald-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
                             <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white group-hover:scale-110 transition-all duration-300">
                                 <i class="fas fa-user-plus text-lg"></i>
                             </div>
                             <span class="text-sm font-semibold text-gray-700 group-hover:text-emerald-700 transition-colors">Data Siswa</span>
                         </button>
-                        ${!isGuru ? `
+                        ${isGuru ? `
+                        <button onclick="navigate('input_nilai')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-blue-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
+                            <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white group-hover:scale-110 transition-all duration-300">
+                                <i class="fas fa-edit text-lg"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors">Input Nilai</span>
+                        </button>` : `
                         <button onclick="navigate('guru_aktif')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-blue-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
                             <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white group-hover:scale-110 transition-all duration-300">
                                 <i class="fas fa-chalkboard-teacher text-lg"></i>
                             </div>
                             <span class="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors">Data Guru</span>
-                        </button>` : ''}
+                        </button>`}
+                        ${canViewWaliMenus ? `
                         <button onclick="navigate('rapor')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-indigo-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
                             <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white group-hover:scale-110 transition-all duration-300">
                                 <i class="fas fa-book-open text-lg"></i>
                             </div>
                             <span class="text-sm font-semibold text-gray-700 group-hover:text-indigo-700 transition-colors">Cetak Rapor</span>
-                        </button>
+                        </button>` : ''}
                         ${!isGuru ? `
                         <button onclick="navigate('surat_tugas')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 hover:border-orange-400 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center gap-3 group">
                             <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white group-hover:scale-110 transition-all duration-300">
@@ -2025,11 +2120,11 @@
 
             const emptyCell = document.getElementById('nilaiEmptyCell');
             if (emptyCell) {
-                emptyCell.colSpan = (mode === 'all') ? 6 : 5;
+                emptyCell.colSpan = mode === 'all' ? 6 : 5;
             }
         }
 
-        // Menghitung Nilai Akhir secara otomatis dari rata-rata Nilai Pengetahuan dan Nilai Keterampilan
+        // Menghitung otomatis Nilai Akhir dari rata-rata Nilai Pengetahuan & Nilai Keterampilan pada satu baris siswa
         function recalcNilaiAkhir(rowIdx) {
             const row = document.getElementById(`nilai-row-${rowIdx}`);
             if (!row) return;
@@ -2042,25 +2137,30 @@
             const pRaw = pInput ? pInput.value.trim() : '';
             const kRaw = kInput ? kInput.value.trim() : '';
 
-            const pVal = pRaw !== '' ? parseFloat(pRaw) : NaN;
-            const kVal = kRaw !== '' ? parseFloat(kRaw) : NaN;
-            const hasP = !isNaN(pVal);
-            const hasK = !isNaN(kVal);
+            const pNum = pRaw !== '' ? parseFloat(pRaw) : NaN;
+            const kNum = kRaw !== '' ? parseFloat(kRaw) : NaN;
 
-            const clampScore = (n) => Math.max(0, Math.min(100, n));
+            const hasP = !isNaN(pNum);
+            const hasK = !isNaN(kNum);
+
+            const clampedP = hasP ? Math.min(100, Math.max(0, pNum)) : 0;
+            const clampedK = hasK ? Math.min(100, Math.max(0, kNum)) : 0;
 
             if (hasP && hasK) {
-                aInput.value = Math.round((clampScore(pVal) + clampScore(kVal)) / 2);
+                aInput.value = Math.round((clampedP + clampedK) / 2);
             } else if (hasP) {
-                aInput.value = Math.round(clampScore(pVal));
+                aInput.value = Math.round(clampedP);
             } else if (hasK) {
-                aInput.value = Math.round(clampScore(kVal));
+                aInput.value = Math.round(clampedK);
             } else {
                 aInput.value = '';
             }
         }
 
-        // Daftar Mata Pelajaran Pendidikan Agama untuk setiap agama yang diakui
+        // Daftar konstanta mata pelajaran Agama, Umum, Seni, dan Rapor
+        const LEGACY_AGAMA_SUBJECT = 'Pend. Agama & Budi Pekerti';
+        const LEGACY_SENI_SUBJECT = 'Seni Budaya';
+
         const AGAMA_MAPEL_BY_RELIGION = {
             'Islam': 'Pendidikan Agama Islam & Budi Pekerti',
             'Kristen': 'Pendidikan Agama Kristen & Budi Pekerti',
@@ -2071,10 +2171,20 @@
         };
 
         const AGAMA_SUBJECTS = Object.values(AGAMA_MAPEL_BY_RELIGION);
-        const LEGACY_AGAMA_SUBJECT = 'Pend. Agama & Budi Pekerti';
 
-        // Daftar Mata Pelajaran Seni & Prakarya (mendukung seluruh cabang Seni Kurikulum Merdeka + Seni Budaya)
-        const LEGACY_SENI_SUBJECT = 'Seni Budaya';
+        const GENERAL_SUBJECTS = [
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'Ilmu Pengetahuan Alam (IPA)',
+            'Ilmu Pengetahuan Sosial (IPS)',
+            'Bahasa Inggris',
+            'PJOK',
+            'Informatika',
+            'Muatan Lokal',
+            'Bimbingan Konseling (BK)'
+        ];
+
         const SENI_SUBJECTS = [
             'Seni Musik',
             'Seni Rupa',
@@ -2084,154 +2194,230 @@
             'Seni Budaya'
         ];
 
-        const GENERAL_SUBJECTS = [
-            "Pendidikan Pancasila",
-            "Bahasa Indonesia",
-            "Matematika",
-            "Ilmu Pengetahuan Alam (IPA)",
-            "Ilmu Pengetahuan Sosial (IPS)",
-            "Bahasa Inggris",
-            "PJOK",
-            "Informatika",
-            "Muatan Lokal",
-            "Bimbingan Konseling (BK)"
-        ];
-
         const MASTER_CAPAIAN_SUBJECTS = [
             ...AGAMA_SUBJECTS,
-            ...GENERAL_SUBJECTS,
-            ...SENI_SUBJECTS
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'Ilmu Pengetahuan Alam (IPA)',
+            'Ilmu Pengetahuan Sosial (IPS)',
+            'Bahasa Inggris',
+            'PJOK',
+            'Informatika',
+            ...SENI_SUBJECTS,
+            'Muatan Lokal',
+            'Bimbingan Konseling (BK)'
         ];
 
         const RAPOR_SUBJECTS = [
             LEGACY_AGAMA_SUBJECT,
-            "Pendidikan Pancasila",
-            "Bahasa Indonesia",
-            "Matematika",
-            "Ilmu Pengetahuan Alam (IPA)",
-            "Ilmu Pengetahuan Sosial (IPS)",
-            "Bahasa Inggris",
-            "PJOK",
-            "Informatika",
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'Ilmu Pengetahuan Alam (IPA)',
+            'Ilmu Pengetahuan Sosial (IPS)',
+            'Bahasa Inggris',
+            'PJOK',
+            'Informatika',
             LEGACY_SENI_SUBJECT
         ];
 
-        // Mengecek apakah siswa sudah memiliki nilai (Pengetahuan, Keterampilan, atau nilai akhir lama) pada mapel tertentu
+        // Mengambil nama agama dari mata pelajaran Pendidikan Agama
+        function getReligionFromAgamaSubject(mapelName) {
+            if (!mapelName) return '';
+            for (const [religion, subject] of Object.entries(AGAMA_MAPEL_BY_RELIGION)) {
+                if (subject === mapelName) return religion;
+            }
+            return '';
+        }
+
+        // Mengecek apakah siswa sudah memiliki nilai tersimpan untuk suatu mata pelajaran
         function hasStudentScoreForSubject(studentId, subjectName) {
             if (!studentId || !subjectName) return false;
             const det = (appData.nilaiDetail && appData.nilaiDetail[studentId] && appData.nilaiDetail[studentId][subjectName])
                 ? appData.nilaiDetail[studentId][subjectName]
-                : {};
+                : null;
+            if (det) {
+                const hasP = det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '';
+                const hasK = det.keterampilan !== undefined && det.keterampilan !== null && det.keterampilan !== '';
+                if (hasP || hasK) return true;
+            }
             const leg = (appData.nilai && appData.nilai[studentId]) ? appData.nilai[studentId][subjectName] : undefined;
-            return (det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '') ||
-                   (det.keterampilan !== undefined && det.keterampilan !== null && det.keterampilan !== '') ||
-                   (leg !== undefined && leg !== null && leg !== '');
+            return leg !== undefined && leg !== null && leg !== '';
         }
 
-        // Menentukan daftar mapel Seni yang diikuti siswa (otomatis mendeteksi dari nilai siswa atau kelas)
-        function getStudentSeniSubjects(student) {
-            if (!student) return [LEGACY_SENI_SUBJECT];
-
-            const scoredForStudent = SENI_SUBJECTS.filter(sub => hasStudentScoreForSubject(student.id, sub));
-            if (scoredForStudent.length > 0) return scoredForStudent;
-
-            // Jika siswa belum memiliki nilai Seni, cek apakah kelasnya menggunakan 1 mapel Seni khusus
-            if (student.kelas) {
-                const classmates = (appData.siswa || []).filter(s => s.kelas === student.kelas && (!s.status || s.status === 'Aktif' || s.status === 'Tinggal Kelas'));
-                const scoredInClass = SENI_SUBJECTS.filter(sub => classmates.some(c => hasStudentScoreForSubject(c.id, sub)));
-                if (scoredInClass.length === 1) return [scoredInClass[0]];
-            }
-
-            return [LEGACY_SENI_SUBJECT];
-        }
-
-        // Mengambil nama agama dari nama mapel agama
-        function getReligionFromAgamaSubject(subjectName) {
-            if (!subjectName) return null;
-            for (const [agama, mapelName] of Object.entries(AGAMA_MAPEL_BY_RELIGION)) {
-                if (mapelName === subjectName) return agama;
-            }
-            return null;
-        }
-
-        // Menentukan mapel agama sesuai agama siswa (otomatis mendeteksi dari profil siswa atau nilai yang sudah diinput)
+        // Menentukan mata pelajaran Pendidikan Agama yang sesuai untuk seorang siswa
         function getStudentAgamaSubject(student) {
-            if (!student) return AGAMA_MAPEL_BY_RELIGION['Islam'];
-            if (student.agama && AGAMA_MAPEL_BY_RELIGION[student.agama]) {
+            if (student && student.agama && AGAMA_MAPEL_BY_RELIGION[student.agama]) {
                 return AGAMA_MAPEL_BY_RELIGION[student.agama];
             }
-            const detailSt = (appData.nilaiDetail && appData.nilaiDetail[student.id]) ? appData.nilaiDetail[student.id] : {};
-            const nilaiSt = (appData.nilai && appData.nilai[student.id]) ? appData.nilai[student.id] : {};
-            for (const agSub of AGAMA_SUBJECTS) {
-                const det = detailSt[agSub] || {};
-                const hasDet = (det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '') ||
-                               (det.keterampilan !== undefined && det.keterampilan !== null && det.keterampilan !== '');
-                const hasLeg = (nilaiSt[agSub] !== undefined && nilaiSt[agSub] !== null && nilaiSt[agSub] !== '');
-                if (hasDet || hasLeg) return agSub;
+            if (student && student.id) {
+                const scoredAgama = AGAMA_SUBJECTS.find(sub => hasStudentScoreForSubject(student.id, sub));
+                if (scoredAgama) return scoredAgama;
             }
             return AGAMA_MAPEL_BY_RELIGION['Islam'];
         }
 
-        // Mengambil nilai Pengetahuan & Keterampilan siswa untuk suatu mapel (mendukung multi-agama, multi-seni & data lama)
+        // Menentukan daftar mata pelajaran Seni & Prakarya yang diikuti siswa
+        function getStudentSeniSubjects(student) {
+            if (student && student.id) {
+                const scoredSeni = SENI_SUBJECTS.filter(sub => hasStudentScoreForSubject(student.id, sub));
+                if (scoredSeni.length > 0) return scoredSeni;
+            }
+            return [LEGACY_SENI_SUBJECT];
+        }
+
+        // Mengambil nilai Pengetahuan & Keterampilan seorang siswa untuk suatu slot mata pelajaran
         function getStudentSubjectScores(student, subjectSlot, useExact = false) {
-            const detailSt = (appData.nilaiDetail && appData.nilaiDetail[student.id]) ? appData.nilaiDetail[student.id] : {};
-            const nilaiSt = (appData.nilai && appData.nilai[student.id]) ? appData.nilai[student.id] : {};
-
-            const isAgamaSlot = (subjectSlot === LEGACY_AGAMA_SUBJECT || AGAMA_SUBJECTS.includes(subjectSlot));
-            const isLegacySeniSlot = (!useExact && subjectSlot === LEGACY_SENI_SUBJECT);
-
+            const studentId = student ? student.id : '';
             let resolvedSubject = subjectSlot;
-            if (!useExact && isAgamaSlot) {
-                resolvedSubject = getStudentAgamaSubject(student);
-            } else if (isLegacySeniSlot) {
-                resolvedSubject = getStudentSeniSubjects(student)[0];
+
+            if (!useExact) {
+                if (subjectSlot === LEGACY_AGAMA_SUBJECT) {
+                    resolvedSubject = getStudentAgamaSubject(student);
+                } else if (subjectSlot === LEGACY_SENI_SUBJECT) {
+                    resolvedSubject = getStudentSeniSubjects(student)[0] || LEGACY_SENI_SUBJECT;
+                }
             }
 
-            let det = detailSt[resolvedSubject] || {};
-            let legRaw = nilaiSt[resolvedSubject];
+            const readForKey = (subjKey) => {
+                const det = (appData.nilaiDetail && appData.nilaiDetail[studentId] && appData.nilaiDetail[studentId][subjKey])
+                    ? appData.nilaiDetail[studentId][subjKey]
+                    : {};
+                const leg = (appData.nilai && appData.nilai[studentId]) ? appData.nilai[studentId][subjKey] : undefined;
 
-            // Fallback ke key lama 'Pend. Agama & Budi Pekerti' agar nilai lama tidak hilang
-            if (isAgamaSlot) {
-                const hasSpecP = (det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '');
-                const hasSpecK = (det.keterampilan !== undefined && det.keterampilan !== null && det.keterampilan !== '');
-                const hasSpecLeg = (legRaw !== undefined && legRaw !== null && legRaw !== '');
-                if (!hasSpecP && !hasSpecK && !hasSpecLeg) {
-                    const legacyDet = detailSt[LEGACY_AGAMA_SUBJECT] || {};
-                    const legacyVal = nilaiSt[LEGACY_AGAMA_SUBJECT];
-                    if ((legacyDet.pengetahuan !== undefined && legacyDet.pengetahuan !== null && legacyDet.pengetahuan !== '') ||
-                        (legacyDet.keterampilan !== undefined && legacyDet.keterampilan !== null && legacyDet.keterampilan !== '') ||
-                        (legacyVal !== undefined && legacyVal !== null && legacyVal !== '')) {
-                        det = legacyDet;
-                        legRaw = legacyVal;
+                const rawP = det.pengetahuan;
+                const rawK = det.keterampilan;
+
+                let hasP = rawP !== undefined && rawP !== null && rawP !== '' && !isNaN(Number(rawP));
+                let hasK = rawK !== undefined && rawK !== null && rawK !== '' && !isNaN(Number(rawK));
+                let valP = hasP ? Math.round(Number(rawP)) : 0;
+                let valK = hasK ? Math.round(Number(rawK)) : 0;
+
+                const hasLeg = leg !== undefined && leg !== null && leg !== '' && !isNaN(Number(leg));
+                if (!hasP && !hasK && hasLeg) {
+                    const legVal = Math.round(Number(leg));
+                    hasP = true;
+                    valP = legVal;
+                    hasK = true;
+                    valK = legVal;
+                }
+                return { hasP, valP, hasK, valK };
+            };
+
+            let res = readForKey(resolvedSubject);
+
+            // Fallback nilai lama 'Pend. Agama & Budi Pekerti' jika nilai mapel agama spesifik belum ada
+            if (!res.hasP && !res.hasK && (resolvedSubject === AGAMA_MAPEL_BY_RELIGION['Islam'] || subjectSlot === LEGACY_AGAMA_SUBJECT)) {
+                const legacyRes = readForKey(LEGACY_AGAMA_SUBJECT);
+                if (legacyRes.hasP || legacyRes.hasK) {
+                    res = legacyRes;
+                } else if (!useExact && subjectSlot === LEGACY_AGAMA_SUBJECT) {
+                    const altAgama = AGAMA_SUBJECTS.find(sub => sub !== resolvedSubject && hasStudentScoreForSubject(studentId, sub));
+                    if (altAgama) {
+                        resolvedSubject = altAgama;
+                        res = readForKey(altAgama);
                     }
                 }
             }
 
-            const hasLegacy = (legRaw !== undefined && legRaw !== null && legRaw !== '' && !isNaN(Number(legRaw)));
-            const hasP = (det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '' && !isNaN(Number(det.pengetahuan))) || hasLegacy;
-            const valP = (det.pengetahuan !== undefined && det.pengetahuan !== null && det.pengetahuan !== '' && !isNaN(Number(det.pengetahuan)))
-                ? Number(det.pengetahuan)
-                : (hasLegacy ? Number(legRaw) : 0);
-
-            const hasK = (det.keterampilan !== undefined && det.keterampilan !== null && det.keterampilan !== '' && !isNaN(Number(det.keterampilan)));
-            const valK = hasK ? Number(det.keterampilan) : 0;
-
-            return { resolvedSubject, hasP, valP, hasK, valK };
+            return { resolvedSubject, ...res };
         }
 
-        // Membangun opsi dropdown Mata Pelajaran yang dikelompokkan (Agama, Umum, dan Seni & Prakarya)
-        function buildMapelOptionsHtml(selectedValue = '') {
-            return `
-                <optgroup label="Pendidikan Agama &amp; Budi Pekerti">
-                    ${AGAMA_SUBJECTS.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
-                </optgroup>
-                <optgroup label="Mata Pelajaran Umum">
-                    ${GENERAL_SUBJECTS.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
-                </optgroup>
-                <optgroup label="Seni &amp; Prakarya">
-                    ${SENI_SUBJECTS.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
-                </optgroup>
-            `;
+        // Menormalkan nama mata pelajaran lama agar selalu cocok dengan daftar mapel terbaru
+        function normalizeMapelName(mapelName) {
+            if (!mapelName) return '';
+            const trimmed = String(mapelName).trim();
+            if (trimmed === 'Pend. Agama dan Budi Pekerti' || trimmed === LEGACY_AGAMA_SUBJECT) {
+                return AGAMA_MAPEL_BY_RELIGION['Islam'];
+            }
+            return trimmed;
+        }
+
+        // Mencari data Guru yang sedang login saat ini (berdasarkan ID, Username, atau Nama)
+        function getLoggedInGuruRecord() {
+            const role = sessionStorage.getItem('siakad_role');
+            if (role !== 'Guru') return null;
+
+            const gurus = appData.guru || [];
+            const userId = sessionStorage.getItem('siakad_user_id') || '';
+            const username = sessionStorage.getItem('siakad_username') || '';
+            const name = sessionStorage.getItem('siakad_name') || '';
+
+            if (userId) {
+                const byId = gurus.find(g => g.id === userId);
+                if (byId) return byId;
+            }
+            if (username) {
+                const byUser = gurus.find(g => g.username && g.username === username);
+                if (byUser) return byUser;
+            }
+            if (name) {
+                const lowerName = name.trim().toLowerCase();
+                const byName = gurus.find(g => g.name && g.name.trim().toLowerCase() === lowerName);
+                if (byName) return byName;
+            }
+            return null;
+        }
+
+        // Mengambil daftar mata pelajaran yang dicentang pada profil seorang Guru
+        function getGuruAssignedSubjects(guruObj) {
+            if (!guruObj || !Array.isArray(guruObj.mapel)) return [];
+            const unique = [];
+            guruObj.mapel.forEach(m => {
+                const norm = normalizeMapelName(m);
+                if (norm && !unique.includes(norm)) {
+                    unique.push(norm);
+                }
+            });
+            return unique;
+        }
+
+        // Membangun opsi dropdown Mata Pelajaran yang dikelompokkan (mendukung filter daftar mapel milik Guru)
+        function buildMapelOptionsHtml(selectedValue = '', allowedSubjects = null) {
+            const hasFilter = Array.isArray(allowedSubjects);
+            const allowedSet = hasFilter ? new Set(allowedSubjects.map(normalizeMapelName)) : null;
+            const filterList = (list) => hasFilter ? list.filter(m => allowedSet.has(m)) : list;
+
+            const agamaList = filterList(AGAMA_SUBJECTS);
+            const generalList = filterList(GENERAL_SUBJECTS);
+            const seniList = filterList(SENI_SUBJECTS);
+
+            const renderedSet = new Set([...agamaList, ...generalList, ...seniList]);
+            const extraList = hasFilter
+                ? allowedSubjects.map(normalizeMapelName).filter(m => m && !renderedSet.has(m))
+                : [];
+
+            let html = '';
+            if (agamaList.length > 0) {
+                html += `
+                    <optgroup label="Pendidikan Agama &amp; Budi Pekerti">
+                        ${agamaList.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
+                    </optgroup>
+                `;
+            }
+            if (generalList.length > 0) {
+                html += `
+                    <optgroup label="Mata Pelajaran Umum">
+                        ${generalList.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
+                    </optgroup>
+                `;
+            }
+            if (seniList.length > 0) {
+                html += `
+                    <optgroup label="Seni &amp; Prakarya">
+                        ${seniList.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
+                    </optgroup>
+                `;
+            }
+            if (extraList.length > 0) {
+                html += `
+                    <optgroup label="Mata Pelajaran Lainnya">
+                        ${extraList.map(m => `<option value="${escapeHtmlText(m)}" ${selectedValue === m ? 'selected' : ''}>${escapeHtmlText(m)}</option>`).join('')}
+                    </optgroup>
+                `;
+            }
+            return html;
         }
 
         function toggleFilterNilaiAgama(checked) {
@@ -2239,10 +2425,125 @@
             updateInputNilaiSiswaList();
         }
 
+        // Memperbarui pilihan Mata Pelajaran saat Admin/Kepsek memilih filter Guru pengampu
+        function onChangeNilaiGuruFilter() {
+            const guruSel = document.getElementById('nilaiGuruFilterSelect');
+            const mapelSel = document.getElementById('nilaiMapelSelect');
+            const infoBanner = document.getElementById('nilaiGuruInfoBanner');
+            if (!guruSel || !mapelSel) return;
+
+            activeNilaiGuruFilter = guruSel.value;
+
+            if (!activeNilaiGuruFilter) {
+                mapelSel.innerHTML = `<option value="">-- Pilih Mata Pelajaran --</option>${buildMapelOptionsHtml(activeNilaiMapel, null)}`;
+                if (infoBanner) infoBanner.classList.add('hidden');
+            } else {
+                const selectedGuru = (appData.guru || []).find(g => g.id === activeNilaiGuruFilter);
+                const assignedSubjects = getGuruAssignedSubjects(selectedGuru);
+                if (activeNilaiMapel && !assignedSubjects.includes(activeNilaiMapel)) {
+                    activeNilaiMapel = assignedSubjects.length === 1 ? assignedSubjects[0] : '';
+                } else if (!activeNilaiMapel && assignedSubjects.length === 1) {
+                    activeNilaiMapel = assignedSubjects[0];
+                }
+
+                const placeholderOpt = assignedSubjects.length > 0
+                    ? '-- Pilih Mata Pelajaran Guru --'
+                    : '-- Belum ada mapel dicentang untuk guru ini --';
+                mapelSel.innerHTML = `<option value="">${placeholderOpt}</option>${buildMapelOptionsHtml(activeNilaiMapel, assignedSubjects)}`;
+
+                if (infoBanner) {
+                    if (assignedSubjects.length === 0) {
+                        infoBanner.className = 'p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800';
+                        infoBanner.innerHTML = `<i class="fas fa-exclamation-triangle text-amber-500"></i> <span>Guru <b>${escapeHtmlText(selectedGuru ? selectedGuru.name : '-')}</b> belum memiliki mata pelajaran yang dicentang pada menu <b>Manajemen Guru</b>.</span>`;
+                    } else {
+                        infoBanner.className = 'p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800';
+                        infoBanner.innerHTML = `<i class="fas fa-chalkboard-teacher text-blue-600"></i> <span>Menampilkan <b>${assignedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(selectedGuru ? selectedGuru.name : '-')}</b>.</span>`;
+                    }
+                }
+            }
+
+            updateInputNilaiSiswaList();
+        }
+
         function renderInputNilai(container) {
             const showPengetahuan = (activeNilaiMode === 'all' || activeNilaiMode === 'pengetahuan');
             const showKeterampilan = (activeNilaiMode === 'all' || activeNilaiMode === 'keterampilan');
             const emptyColSpan = activeNilaiMode === 'all' ? 6 : 5;
+
+            const role = sessionStorage.getItem('siakad_role') || '';
+            const isGuruRole = (role === 'Guru');
+            const loggedGuru = isGuruRole ? getLoggedInGuruRecord() : null;
+            const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
+
+            let allowedSubjects = null;
+            let guruInfoBannerHtml = '';
+
+            if (isGuruRole) {
+                allowedSubjects = getGuruAssignedSubjects(loggedGuru);
+                if (activeNilaiMapel && !allowedSubjects.includes(activeNilaiMapel)) {
+                    activeNilaiMapel = '';
+                }
+                if (!activeNilaiMapel && allowedSubjects.length === 1) {
+                    activeNilaiMapel = allowedSubjects[0];
+                }
+
+                if (allowedSubjects.length === 0) {
+                    guruInfoBannerHtml = `
+                        <div id="nilaiGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500 text-sm"></i>
+                            <span>Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi <b>Administrator</b> untuk mencentang mata pelajaran yang Anda ajarkan pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                } else {
+                    guruInfoBannerHtml = `
+                        <div id="nilaiGuruInfoBanner" class="p-3 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center gap-2 text-xs text-indigo-800">
+                            <i class="fas fa-user-check text-indigo-600 text-sm"></i>
+                            <span>Menampilkan khusus <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(loggedGuru ? loggedGuru.name : (sessionStorage.getItem('siakad_name') || 'Guru'))}</b>.</span>
+                        </div>
+                    `;
+                }
+            } else {
+                // Untuk Admin / Kepala Sekolah: jika sedang memilih filter guru tertentu, tampilkan hanya mapel guru tersebut
+                if (activeNilaiGuruFilter) {
+                    const selectedGuru = activeGurus.find(g => g.id === activeNilaiGuruFilter);
+                    if (selectedGuru) {
+                        allowedSubjects = getGuruAssignedSubjects(selectedGuru);
+                        if (activeNilaiMapel && !allowedSubjects.includes(activeNilaiMapel)) {
+                            activeNilaiMapel = allowedSubjects.length === 1 ? allowedSubjects[0] : '';
+                        } else if (!activeNilaiMapel && allowedSubjects.length === 1) {
+                            activeNilaiMapel = allowedSubjects[0];
+                        }
+                        if (allowedSubjects.length === 0) {
+                            guruInfoBannerHtml = `
+                                <div id="nilaiGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                                    <i class="fas fa-exclamation-triangle text-amber-500"></i>
+                                    <span>Guru <b>${escapeHtmlText(selectedGuru.name)}</b> belum memiliki mata pelajaran yang dicentang pada menu <b>Manajemen Guru</b>.</span>
+                                </div>
+                            `;
+                        } else {
+                            guruInfoBannerHtml = `
+                                <div id="nilaiGuruInfoBanner" class="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800">
+                                    <i class="fas fa-chalkboard-teacher text-blue-600"></i>
+                                    <span>Menampilkan <b>${assignedCountText(allowedSubjects.length)}</b> yang diajarkan oleh <b>${escapeHtmlText(selectedGuru.name)}</b>.</span>
+                                </div>
+                            `;
+                        }
+                    } else {
+                        activeNilaiGuruFilter = '';
+                        guruInfoBannerHtml = `<div id="nilaiGuruInfoBanner" class="hidden"></div>`;
+                    }
+                } else {
+                    guruInfoBannerHtml = `<div id="nilaiGuruInfoBanner" class="hidden"></div>`;
+                }
+            }
+
+            function assignedCountText(count) {
+                return `${count} mata pelajaran`;
+            }
+
+            const mapelPlaceholder = (Array.isArray(allowedSubjects) && allowedSubjects.length === 0)
+                ? '-- Belum ada mata pelajaran yang dicentang --'
+                : '-- Pilih Mata Pelajaran --';
 
             const getTabClass = (mode) => activeNilaiMode === mode
                 ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm flex items-center gap-2'
@@ -2254,7 +2555,7 @@
                         <div class="bg-indigo-100 text-indigo-600 p-3 rounded-lg"><i class="fas fa-edit text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Input Nilai Siswa</h2>
-                            <p class="text-sm text-gray-500">Isi Nilai Pengetahuan dan Nilai Keterampilan (termasuk Mapel Agama &amp; seluruh cabang Seni/Prakarya). Capaian kompetensi otomatis masuk ke Rapor.</p>
+                            <p class="text-sm text-gray-500">Isi Nilai Pengetahuan dan Nilai Keterampilan sesuai mata pelajaran yang diajarkan. Capaian kompetensi otomatis masuk ke Rapor.</p>
                         </div>
                     </div>
                     <button onclick="saveNilaiSiswa()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -2263,7 +2564,7 @@
                 </div>
 
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div class="grid grid-cols-1 ${isGuruRole ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4 items-end">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Kelas</label>
                             <select id="nilaiKelasSelect" onchange="updateInputNilaiSiswaList()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
@@ -2271,14 +2572,27 @@
                                 ${Object.values(appData.kelas).flat().map(cls => `<option value="${escapeHtmlText(cls)}" ${activeNilaiClass === cls ? 'selected' : ''}>Kelas ${escapeHtmlText(cls)}</option>`).join('')}
                             </select>
                         </div>
+                        ${!isGuruRole ? `
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Filter Guru Pengampu</label>
+                            <select id="nilaiGuruFilterSelect" onchange="onChangeNilaiGuruFilter()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="">-- Semua Mata Pelajaran (Admin) --</option>
+                                ${activeGurus.map(g => {
+                                    const cnt = getGuruAssignedSubjects(g).length;
+                                    return `<option value="${escapeHtmlText(g.id)}" ${activeNilaiGuruFilter === g.id ? 'selected' : ''}>${escapeHtmlText(g.name)} (${cnt} Mapel)</option>`;
+                                }).join('')}
+                            </select>
+                        </div>` : ''}
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Mata Pelajaran</label>
                             <select id="nilaiMapelSelect" onchange="updateInputNilaiSiswaList()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <option value="">-- Pilih Mata Pelajaran --</option>
-                                ${buildMapelOptionsHtml(activeNilaiMapel)}
+                                <option value="">${mapelPlaceholder}</option>
+                                ${buildMapelOptionsHtml(activeNilaiMapel, allowedSubjects)}
                             </select>
                         </div>
                     </div>
+
+                    ${guruInfoBannerHtml}
 
                     <div id="nilaiAgamaFilterBar" class="hidden p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <label class="inline-flex items-center gap-2 font-semibold text-emerald-800 cursor-pointer">
@@ -2478,6 +2792,14 @@
                 return;
             }
 
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                const allowed = getGuruAssignedSubjects(getLoggedInGuruRecord());
+                if (!allowed.includes(normalizeMapelName(mapel))) {
+                    showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat menginput nilai untuk mata pelajaran yang dicentang pada profil Guru Anda.');
+                    return;
+                }
+            }
+
             const rows = document.querySelectorAll('.nilai-siswa-row');
             if (rows.length === 0) {
                 showAppDialog('alert', 'Data Kosong', 'Belum ada daftar siswa yang ditampilkan.');
@@ -2615,9 +2937,124 @@
             });
         }
 
+        // Menentukan daftar mata pelajaran yang diizinkan pada menu Capaian Kompetensi (sesuai mapel yang dicentang pada profil Guru)
+        function getCapaianAllowedSubjectsInfo() {
+            const role = sessionStorage.getItem('siakad_role') || '';
+            const isGuruRole = (role === 'Guru');
+
+            if (isGuruRole) {
+                const loggedGuru = getLoggedInGuruRecord();
+                const allowedSubjects = getGuruAssignedSubjects(loggedGuru);
+                return { isGuruRole: true, guruObj: loggedGuru, allowedSubjects };
+            }
+
+            if (activeMasterCapaianGuruFilter) {
+                const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
+                const selectedGuru = activeGurus.find(g => g.id === activeMasterCapaianGuruFilter);
+                if (selectedGuru) {
+                    return { isGuruRole: false, guruObj: selectedGuru, allowedSubjects: getGuruAssignedSubjects(selectedGuru) };
+                }
+                activeMasterCapaianGuruFilter = '';
+            }
+
+            return { isGuruRole: false, guruObj: null, allowedSubjects: null };
+        }
+
+        // Membangun HTML banner informasi guru pengampu pada menu Capaian Kompetensi
+        function buildMasterCapaianGuruBannerHtml(isGuruRole, guruObj, allowedSubjects) {
+            if (isGuruRole) {
+                if (allowedSubjects.length === 0) {
+                    return `
+                        <div id="masterCapaianGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500 text-sm"></i>
+                            <span>Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi <b>Administrator</b> untuk mencentang mata pelajaran yang Anda ajarkan pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div id="masterCapaianGuruInfoBanner" class="p-3 rounded-lg bg-violet-50 border border-violet-200 flex items-center gap-2 text-xs text-violet-800">
+                        <i class="fas fa-user-check text-violet-600 text-sm"></i>
+                        <span>Menampilkan khusus <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj ? guruObj.name : (sessionStorage.getItem('siakad_name') || 'Guru'))}</b>.</span>
+                    </div>
+                `;
+            }
+
+            if (guruObj && Array.isArray(allowedSubjects)) {
+                if (allowedSubjects.length === 0) {
+                    return `
+                        <div id="masterCapaianGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500"></i>
+                            <span>Guru <b>${escapeHtmlText(guruObj.name)}</b> belum memiliki mata pelajaran yang dicentang pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div id="masterCapaianGuruInfoBanner" class="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800">
+                        <i class="fas fa-chalkboard-teacher text-blue-600"></i>
+                        <span>Menampilkan <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj.name)}</b>.</span>
+                    </div>
+                `;
+            }
+
+            return `<div id="masterCapaianGuruInfoBanner" class="hidden"></div>`;
+        }
+
+        // Memperbarui pilihan mata pelajaran dan tabel ringkasan saat Admin/Kepsek mengubah filter Guru Pengampu
+        function onChangeMasterCapaianGuruFilter() {
+            const guruSel = document.getElementById('masterCapaianGuruFilterSelect');
+            const mapelSel = document.getElementById('masterCapaianMapelSelect');
+            const bannerEl = document.getElementById('masterCapaianGuruInfoBanner');
+            if (!guruSel || !mapelSel) return;
+
+            activeMasterCapaianGuruFilter = guruSel.value;
+            const { isGuruRole, guruObj, allowedSubjects } = getCapaianAllowedSubjectsInfo();
+
+            if (Array.isArray(allowedSubjects)) {
+                if (activeMasterCapaianMapel && !allowedSubjects.includes(activeMasterCapaianMapel)) {
+                    activeMasterCapaianMapel = allowedSubjects.length === 1 ? allowedSubjects[0] : '';
+                } else if (!activeMasterCapaianMapel && allowedSubjects.length === 1) {
+                    activeMasterCapaianMapel = allowedSubjects[0];
+                }
+            }
+
+            const placeholderOpt = (Array.isArray(allowedSubjects) && allowedSubjects.length === 0)
+                ? '-- Belum ada mapel dicentang untuk guru ini --'
+                : (guruObj ? '-- Pilih Mata Pelajaran Guru --' : '-- Pilih Mata Pelajaran --');
+
+            mapelSel.innerHTML = `<option value="">${placeholderOpt}</option>${buildMapelOptionsHtml(activeMasterCapaianMapel, allowedSubjects)}`;
+
+            if (bannerEl) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = buildMasterCapaianGuruBannerHtml(isGuruRole, guruObj, allowedSubjects).trim();
+                const newBanner = tempDiv.firstElementChild;
+                if (newBanner) bannerEl.replaceWith(newBanner);
+            }
+
+            updateMasterCapaianEditor();
+            renderMasterCapaianSummaryTable();
+        }
+
         // Merender menu Capaian Kompetensi (Kompetensi Pengetahuan & Kompetensi Keterampilan per Mapel)
         function renderCapaianKompetensi(container) {
             if (!appData.masterCapaian) appData.masterCapaian = {};
+
+            const { isGuruRole, guruObj, allowedSubjects } = getCapaianAllowedSubjectsInfo();
+            const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
+
+            if (Array.isArray(allowedSubjects)) {
+                if (activeMasterCapaianMapel && !allowedSubjects.includes(activeMasterCapaianMapel)) {
+                    activeMasterCapaianMapel = '';
+                }
+                if (!activeMasterCapaianMapel && allowedSubjects.length === 1) {
+                    activeMasterCapaianMapel = allowedSubjects[0];
+                }
+            }
+
+            const mapelPlaceholder = (Array.isArray(allowedSubjects) && allowedSubjects.length === 0)
+                ? '-- Belum ada mata pelajaran yang dicentang --'
+                : '-- Pilih Mata Pelajaran --';
+
+            const guruInfoBannerHtml = buildMasterCapaianGuruBannerHtml(isGuruRole, guruObj, allowedSubjects);
 
             const html = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -2625,7 +3062,7 @@
                         <div class="bg-violet-100 text-violet-600 p-3 rounded-lg"><i class="fas fa-bullseye text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Capaian Kompetensi</h2>
-                            <p class="text-sm text-gray-500">Kelola Kompetensi Pengetahuan dan Kompetensi Keterampilan masing-masing mata pelajaran (otomatis masuk ke Rapor).</p>
+                            <p class="text-sm text-gray-500">Kelola Kompetensi Pengetahuan dan Kompetensi Keterampilan sesuai mata pelajaran yang diajarkan (otomatis masuk ke Rapor).</p>
                         </div>
                     </div>
                     <button onclick="saveMasterCapaian()" class="bg-violet-600 hover:bg-violet-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -2633,25 +3070,43 @@
                     </button>
                 </div>
 
-                <div id="masterCapaianSelectorCard" class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <div class="w-full sm:w-96">
-                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Mata Pelajaran</label>
-                        <select id="masterCapaianMapelSelect" onchange="updateMasterCapaianEditor()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none font-medium text-gray-700">
-                            <option value="">-- Pilih Mata Pelajaran --</option>
-                            ${buildMapelOptionsHtml(activeMasterCapaianMapel)}
-                        </select>
+                <div id="masterCapaianSelectorCard" class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div class="grid grid-cols-1 ${isGuruRole ? '' : 'sm:grid-cols-2'} gap-4 flex-1 max-w-2xl">
+                            ${!isGuruRole ? `
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Filter Guru Pengampu</label>
+                                <select id="masterCapaianGuruFilterSelect" onchange="onChangeMasterCapaianGuruFilter()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none font-medium text-gray-700">
+                                    <option value="">-- Semua Mata Pelajaran (Admin) --</option>
+                                    ${activeGurus.map(g => {
+                                        const cnt = getGuruAssignedSubjects(g).length;
+                                        return `<option value="${escapeHtmlText(g.id)}" ${activeMasterCapaianGuruFilter === g.id ? 'selected' : ''}>${escapeHtmlText(g.name)} (${cnt} Mapel)</option>`;
+                                    }).join('')}
+                                </select>
+                            </div>` : ''}
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Mata Pelajaran</label>
+                                <select id="masterCapaianMapelSelect" onchange="updateMasterCapaianEditor()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none font-medium text-gray-700">
+                                    <option value="">${mapelPlaceholder}</option>
+                                    ${buildMapelOptionsHtml(activeMasterCapaianMapel, allowedSubjects)}
+                                </select>
+                            </div>
+                        </div>
+                        <div id="masterCapaianStatusBadge" class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-medium">
+                                <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih mata pelajaran untuk mengisi kompetensi.
+                            </span>
+                        </div>
                     </div>
-                    <div id="masterCapaianStatusBadge" class="flex flex-wrap items-center gap-2 text-xs">
-                        <span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-medium">
-                            <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih mata pelajaran untuk mengisi kompetensi.
-                        </span>
-                    </div>
+                    ${guruInfoBannerHtml}
                 </div>
 
                 <div id="masterCapaianEditorArea" class="mb-8">
                     <div class="bg-white p-10 text-center rounded-xl border border-gray-200 text-gray-500">
                         <i class="fas fa-book-open text-4xl text-violet-200 mb-3"></i>
-                        <p class="font-medium">Silakan pilih mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.</p>
+                        <p class="font-medium">${Array.isArray(allowedSubjects) && allowedSubjects.length === 0
+                            ? 'Belum ada mata pelajaran yang dicentang pada profil Guru. Silakan lengkapi pada menu <b>Manajemen Guru</b>.'
+                            : 'Silakan pilih mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.'}</p>
                     </div>
                 </div>
 
@@ -2808,8 +3263,19 @@
             const tbody = document.getElementById('masterCapaianSummaryBody');
             if (!tbody) return;
 
+            const { isGuruRole, guruObj, allowedSubjects } = getCapaianAllowedSubjectsInfo();
+            const subjectsToRender = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
+
+            if (subjectsToRender.length === 0) {
+                const emptyText = isGuruRole
+                    ? 'Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi Administrator untuk mengatur mata pelajaran pada menu Manajemen Guru.'
+                    : `Guru <b>${escapeHtmlText(guruObj ? guruObj.name : '-')}</b> belum memiliki mata pelajaran yang dicentang pada menu Manajemen Guru.`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500 text-sm">${emptyText}</td></tr>`;
+                return;
+            }
+
             let rows = '';
-            MASTER_CAPAIAN_SUBJECTS.forEach((mapel, index) => {
+            subjectsToRender.forEach((mapel, index) => {
                 const dataMapel = (appData.masterCapaian && appData.masterCapaian[mapel]) ? appData.masterCapaian[mapel] : {};
                 const pList = Array.isArray(dataMapel.pengetahuan) ? dataMapel.pengetahuan.filter(t => t && t.trim() !== '') : [];
                 const kList = Array.isArray(dataMapel.keterampilan) ? dataMapel.keterampilan.filter(t => t && t.trim() !== '') : [];
@@ -2856,6 +3322,14 @@
             if (!mapel) {
                 showAppDialog('alert', 'Peringatan', 'Silakan pilih mata pelajaran terlebih dahulu.');
                 return;
+            }
+
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                const allowed = getGuruAssignedSubjects(getLoggedInGuruRecord());
+                if (!allowed.includes(normalizeMapelName(mapel))) {
+                    showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat mengelola capaian kompetensi untuk mata pelajaran yang dicentang pada profil Guru Anda.');
+                    return;
+                }
             }
 
             const pContainer = document.getElementById('master-capaian-list-pengetahuan');
@@ -3635,6 +4109,76 @@
             renderContent('kkm');
         }
 
+        // Menentukan daftar mata pelajaran yang boleh dilihat/diisi pada menu KKM (sesuai mapel yang dicentang pada profil Guru)
+        function getKkmAllowedSubjectsInfo() {
+            const role = sessionStorage.getItem('siakad_role') || '';
+            const isGuruRole = (role === 'Guru');
+
+            if (isGuruRole) {
+                const loggedGuru = getLoggedInGuruRecord();
+                const allowedSubjects = getGuruAssignedSubjects(loggedGuru);
+                return { isGuruRole: true, guruObj: loggedGuru, allowedSubjects };
+            }
+
+            if (activeKkmGuruFilter) {
+                const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
+                const selectedGuru = activeGurus.find(g => g.id === activeKkmGuruFilter);
+                if (selectedGuru) {
+                    return { isGuruRole: false, guruObj: selectedGuru, allowedSubjects: getGuruAssignedSubjects(selectedGuru) };
+                }
+                activeKkmGuruFilter = '';
+            }
+
+            return { isGuruRole: false, guruObj: null, allowedSubjects: null };
+        }
+
+        // Membangun HTML banner informasi guru pengampu pada menu KKM Mata Pelajaran
+        function buildKkmGuruBannerHtml(isGuruRole, guruObj, allowedSubjects) {
+            if (isGuruRole) {
+                if (allowedSubjects.length === 0) {
+                    return `
+                        <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500 text-sm"></i>
+                            <span>Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi <b>Administrator</b> untuk mencentang mata pelajaran yang Anda ajarkan pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-800">
+                        <i class="fas fa-user-check text-rose-600 text-sm"></i>
+                        <span>Menampilkan khusus <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj ? guruObj.name : (sessionStorage.getItem('siakad_name') || 'Guru'))}</b>.</span>
+                    </div>
+                `;
+            }
+
+            if (guruObj && Array.isArray(allowedSubjects)) {
+                if (allowedSubjects.length === 0) {
+                    return `
+                        <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500"></i>
+                            <span>Guru <b>${escapeHtmlText(guruObj.name)}</b> belum memiliki mata pelajaran yang dicentang pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800">
+                        <i class="fas fa-chalkboard-teacher text-blue-600"></i>
+                        <span>Menampilkan <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj.name)}</b>.</span>
+                    </div>
+                `;
+            }
+
+            return `<div id="kkmGuruInfoBanner" class="hidden"></div>`;
+        }
+
+        // Memperbarui tampilan KKM saat Admin/Kepsek memilih filter Guru Pengampu
+        function onChangeKkmGuruFilter() {
+            const guruSel = document.getElementById('kkmGuruFilterSelect');
+            if (!guruSel) return;
+            activeKkmGuruFilter = guruSel.value;
+            renderContent('kkm');
+        }
+
         function updateKkmRowPreview(rowIdx) {
             const inputEl = document.getElementById(`kkm-input-${rowIdx}`);
             const previewEl = document.getElementById(`kkm-preview-${rowIdx}`);
@@ -3664,7 +4208,10 @@
             const avgEl = document.getElementById('kkmAverageBadge');
             if (!avgEl) return;
             const inputs = document.querySelectorAll('.input-kkm-field');
-            if (inputs.length === 0) return;
+            if (inputs.length === 0) {
+                avgEl.innerHTML = `<i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>-</b>`;
+                return;
+            }
 
             let sum = 0;
             inputs.forEach(inp => {
@@ -3686,18 +4233,28 @@
                 return;
             }
 
+            const { allowedSubjects } = getKkmAllowedSubjectsInfo();
+            const subjectsToApply = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
+            if (subjectsToApply.length === 0) {
+                showAppDialog('alert', 'Tidak Ada Mata Pelajaran', 'Belum ada mata pelajaran yang dicentang untuk diatur KKM-nya.');
+                return;
+            }
+
             if (applyAllGrades) {
-                showAppDialog('confirm', 'Terapkan ke Semua Jenjang?', `Atur nilai KKM seluruh mata pelajaran menjadi ${val} untuk semua jenjang (Kelas VII, VIII, dan IX)?`, () => {
+                const scopeText = Array.isArray(allowedSubjects)
+                    ? `${subjectsToApply.length} mata pelajaran yang ditampilkan`
+                    : 'seluruh mata pelajaran';
+                showAppDialog('confirm', 'Terapkan ke Semua Jenjang?', `Atur nilai KKM ${scopeText} menjadi ${val} untuk semua jenjang (Kelas VII, VIII, dan IX)?`, () => {
                     if (!appData.kkm) appData.kkm = {};
                     ['VII', 'VIII', 'IX'].forEach(g => {
                         if (!appData.kkm[g]) appData.kkm[g] = {};
-                        MASTER_CAPAIAN_SUBJECTS.forEach(mapel => {
+                        subjectsToApply.forEach(mapel => {
                             appData.kkm[g][mapel] = val;
                         });
                     });
                     saveDataLocally().then(() => {
                         renderContent('kkm');
-                        showToast(`KKM semua mata pelajaran (Kelas VII, VIII & IX) diatur ke ${val}!`, 'success');
+                        showToast(`KKM ${scopeText} (Kelas VII, VIII & IX) diatur ke ${val}!`, 'success');
                     });
                 });
             } else {
@@ -3706,12 +4263,17 @@
                     inp.value = val;
                     updateKkmRowPreview(idx);
                 });
-                showToast(`Nilai KKM ${val} diterapkan ke semua mapel Kelas ${activeKkmGrade}. Klik Simpan KKM untuk menyimpan.`, 'success');
+                showToast(`Nilai KKM ${val} diterapkan ke mata pelajaran Kelas ${activeKkmGrade}. Klik Simpan KKM untuk menyimpan.`, 'success');
             }
         }
 
         function renderKkm(container) {
             if (!appData.kkm) appData.kkm = {};
+
+            const { isGuruRole, guruObj, allowedSubjects } = getKkmAllowedSubjectsInfo();
+            const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
+            const subjectsToRender = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
+            const guruInfoBannerHtml = buildKkmGuruBannerHtml(isGuruRole, guruObj, allowedSubjects);
 
             const gradeTabsHtml = ['VII', 'VIII', 'IX'].map(g => {
                 const isActive = activeKkmGrade === g;
@@ -3722,22 +4284,29 @@
             }).join('');
 
             let rowsHtml = '';
-            MASTER_CAPAIAN_SUBJECTS.forEach((mapel, idx) => {
-                const kkmVal = getKkmValue(mapel, activeKkmGrade);
-                const iv = getKkmIntervals(kkmVal);
-                rowsHtml += `
-                    <tr class="hover:bg-rose-50/40 transition-colors">
-                        <td class="p-4 text-center text-gray-500">${idx + 1}</td>
-                        <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(mapel)}</td>
-                        <td class="p-4 text-center">
-                            <input type="number" id="kkm-input-${idx}" data-mapel="${escapeHtmlText(mapel)}" min="1" max="100" value="${kkmVal}" oninput="updateKkmRowPreview(${idx})" class="input-kkm-field w-24 px-3 py-1.5 text-center font-bold text-rose-700 border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none bg-rose-50/30">
-                        </td>
-                        <td id="kkm-preview-${idx}" class="p-4">
-                            ${buildKkmIntervalBadgesHtml(iv)}
-                        </td>
-                    </tr>
-                `;
-            });
+            if (subjectsToRender.length === 0) {
+                const emptyText = isGuruRole
+                    ? 'Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi Administrator untuk mengatur mata pelajaran pada menu Manajemen Guru.'
+                    : `Guru <b>${escapeHtmlText(guruObj ? guruObj.name : '-')}</b> belum memiliki mata pelajaran yang dicentang pada menu Manajemen Guru.`;
+                rowsHtml = `<tr><td colspan="4" class="p-8 text-center text-gray-500 text-sm">${emptyText}</td></tr>`;
+            } else {
+                subjectsToRender.forEach((mapel, idx) => {
+                    const kkmVal = getKkmValue(mapel, activeKkmGrade);
+                    const iv = getKkmIntervals(kkmVal);
+                    rowsHtml += `
+                        <tr class="hover:bg-rose-50/40 transition-colors">
+                            <td class="p-4 text-center text-gray-500">${idx + 1}</td>
+                            <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(mapel)}</td>
+                            <td class="p-4 text-center">
+                                <input type="number" id="kkm-input-${idx}" data-mapel="${escapeHtmlText(mapel)}" min="1" max="100" value="${kkmVal}" oninput="updateKkmRowPreview(${idx})" class="input-kkm-field w-24 px-3 py-1.5 text-center font-bold text-rose-700 border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none bg-rose-50/30">
+                            </td>
+                            <td id="kkm-preview-${idx}" class="p-4">
+                                ${buildKkmIntervalBadgesHtml(iv)}
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
 
             container.innerHTML = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -3745,7 +4314,7 @@
                         <div class="bg-rose-100 text-rose-600 p-3 rounded-lg"><i class="fas fa-sliders-h text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">KKM Mata Pelajaran</h2>
-                            <p class="text-sm text-gray-500">Atur Kriteria Ketuntasan Minimal (KKM) semua mata pelajaran per jenjang (otomatis terintegrasi ke Rapor & Input Nilai).</p>
+                            <p class="text-sm text-gray-500">Atur Kriteria Ketuntasan Minimal (KKM) sesuai mata pelajaran yang diajarkan per jenjang (otomatis terintegrasi ke Rapor & Input Nilai).</p>
                         </div>
                     </div>
                     <button onclick="saveKkm()" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -3754,15 +4323,30 @@
                 </div>
 
                 <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 space-y-4">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1">Jenjang:</span>
                             ${gradeTabsHtml}
                         </div>
-                        <span id="kkmAverageBadge" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold w-max">
-                            <i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>75</b>
-                        </span>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                            ${!isGuruRole ? `
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase whitespace-nowrap">Filter Guru:</label>
+                                <select id="kkmGuruFilterSelect" onchange="onChangeKkmGuruFilter()" class="px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none text-xs sm:text-sm font-medium text-gray-700 bg-white">
+                                    <option value="">-- Semua Mapel (Admin) --</option>
+                                    ${activeGurus.map(g => {
+                                        const cnt = getGuruAssignedSubjects(g).length;
+                                        return `<option value="${escapeHtmlText(g.id)}" ${activeKkmGuruFilter === g.id ? 'selected' : ''}>${escapeHtmlText(g.name)} (${cnt} Mapel)</option>`;
+                                    }).join('')}
+                                </select>
+                            </div>` : ''}
+                            <span id="kkmAverageBadge" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold w-max">
+                                <i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>75</b>
+                            </span>
+                        </div>
                     </div>
+
+                    ${guruInfoBannerHtml}
 
                     <div class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
@@ -3805,24 +4389,39 @@
 
         function saveKkm() {
             const inputs = document.querySelectorAll('.input-kkm-field');
-            if (inputs.length === 0) return;
+            if (inputs.length === 0) {
+                showAppDialog('alert', 'Data Kosong', 'Belum ada mata pelajaran yang ditampilkan untuk disimpan.');
+                return;
+            }
+
+            const isGuruRole = (sessionStorage.getItem('siakad_role') === 'Guru');
+            const allowedSet = isGuruRole ? new Set(getGuruAssignedSubjects(getLoggedInGuruRecord())) : null;
 
             if (!appData.kkm) appData.kkm = {};
             if (!appData.kkm[activeKkmGrade]) appData.kkm[activeKkmGrade] = {};
 
+            let savedCount = 0;
             inputs.forEach((inp, idx) => {
                 const mapel = inp.getAttribute('data-mapel');
                 if (!mapel) return;
+                if (isGuruRole && !allowedSet.has(normalizeMapelName(mapel))) return;
+
                 let val = parseInt(inp.value, 10);
                 if (isNaN(val)) val = 75;
                 val = Math.max(1, Math.min(100, val));
                 inp.value = val;
                 appData.kkm[activeKkmGrade][mapel] = val;
                 updateKkmRowPreview(idx);
+                savedCount++;
             });
 
+            if (savedCount === 0) {
+                showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat menyimpan KKM untuk mata pelajaran yang dicentang pada profil Guru Anda.');
+                return;
+            }
+
             saveDataLocally().then(() => {
-                showToast(`KKM seluruh mata pelajaran Kelas ${activeKkmGrade} berhasil disimpan!`, 'success');
+                showToast(`KKM ${savedCount} mata pelajaran Kelas ${activeKkmGrade} berhasil disimpan!`, 'success');
             });
         }
 
@@ -3986,9 +4585,9 @@
 
         // Merender menu Rekap Nilai Pengetahuan & Keterampilan serta Juara Masing-Masing Kelas
         function renderRekapNilai(container) {
-            const semuaKelas = Object.values(appData.kelas).flat();
-            if (!activeRekapClass && semuaKelas.length > 0) {
-                activeRekapClass = semuaKelas[0];
+            const semuaKelas = getAllowedWaliClasses();
+            if (!activeRekapClass || !semuaKelas.includes(activeRekapClass)) {
+                activeRekapClass = semuaKelas.length > 0 ? semuaKelas[0] : '';
             }
 
             const getModeBtnCls = (mode) => activeRekapMode === mode
@@ -4098,7 +4697,7 @@
             const tableContainer = document.getElementById('rekapTableContainer');
             if (!tableContainer) return;
 
-            const semuaKelas = Object.values(appData.kelas).flat();
+            const semuaKelas = getAllowedWaliClasses();
             const getAvgByMode = (rec) => {
                 if (activeRekapMode === 'pengetahuan') return rec.avgP;
                 if (activeRekapMode === 'keterampilan') return rec.avgK;
@@ -4730,9 +5329,9 @@
 
         // Merender menu Cetak Sertifikat Juara untuk masing-masing kelas
         function renderSertifikatJuara(container) {
-            const semuaKelas = Object.values(appData.kelas).flat();
-            if (!activeSertifikatClass && semuaKelas.length > 0) {
-                activeSertifikatClass = semuaKelas[0];
+            const semuaKelas = getAllowedWaliClasses();
+            if (!activeSertifikatClass || !semuaKelas.includes(activeSertifikatClass)) {
+                activeSertifikatClass = semuaKelas.length > 0 ? semuaKelas[0] : '';
             }
 
             const todayIso = new Date().toISOString().split('T')[0];
@@ -5083,7 +5682,7 @@
             const manualRow = document.getElementById('sertifikatManualRow');
             if (!printArea) return;
 
-            const semuaKelas = Object.values(appData.kelas).flat();
+            const semuaKelas = getAllowedWaliClasses();
             if (manualRow) {
                 manualRow.classList.toggle('hidden', activeSertifikatTarget !== 'manual');
             }
@@ -5313,7 +5912,8 @@
         }
 
         function renderRaporView(container) {
-            const semuaKelas = Object.values(appData.kelas).flat();
+            const semuaKelas = getAllowedWaliClasses();
+            const autoSelectedKelas = (semuaKelas.length === 1) ? semuaKelas[0] : '';
             const todayIso = new Date().toISOString().split('T')[0];
 
             container.innerHTML = `
@@ -5335,7 +5935,7 @@
                         <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Kelas</label>
                         <select id="raporKelasSelect" onchange="updateRaporSiswaList()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
                             <option value="">-- Pilih Kelas --</option>
-                            ${semuaKelas.map(cls => `<option value="${escapeHtmlText(cls)}">Kelas ${escapeHtmlText(cls)}</option>`).join('')}
+                            ${semuaKelas.map(cls => `<option value="${escapeHtmlText(cls)}" ${autoSelectedKelas === cls ? 'selected' : ''}>Kelas ${escapeHtmlText(cls)}</option>`).join('')}
                         </select>
                     </div>
                     <div>
@@ -5370,6 +5970,10 @@
                     </div>
                 </div>
             `;
+
+            if (autoSelectedKelas) {
+                setTimeout(() => updateRaporSiswaList(), 30);
+            }
         }
 
         function updateRaporSiswaList() {
@@ -7384,8 +7988,10 @@
         window.renderInputNilai = renderInputNilai; window.updateInputNilaiSiswaList = updateInputNilaiSiswaList; window.saveNilaiSiswa = saveNilaiSiswa; window.addCapaianInput = addCapaianInput; window.removeCapaianInput = removeCapaianInput; window.renderJadwal = renderJadwal; window.updateJadwalTable = updateJadwalTable; window.addJadwalRow = addJadwalRow; window.deleteJadwalRow = deleteJadwalRow; window.saveJadwal = saveJadwal; window.printJadwal = printJadwal; window.renderKalender = renderKalender; window.openKalenderModal = openKalenderModal; window.saveKalender = saveKalender; window.deleteKalender = deleteKalender; window.saveProfilSekolah = saveProfilSekolah; window.updateSuratPersonel = updateSuratPersonel; window.generateCustomSurat = generateCustomSurat;
         window.setNilaiInputMode = setNilaiInputMode;
         window.toggleFilterNilaiAgama = toggleFilterNilaiAgama;
+        window.onChangeNilaiGuruFilter = onChangeNilaiGuruFilter;
         window.recalcNilaiAkhir = recalcNilaiAkhir;
         window.renderCapaianKompetensi = renderCapaianKompetensi;
+        window.onChangeMasterCapaianGuruFilter = onChangeMasterCapaianGuruFilter;
         window.updateMasterCapaianEditor = updateMasterCapaianEditor;
         window.selectMasterCapaianMapel = selectMasterCapaianMapel;
         window.addMasterCapaianInput = addMasterCapaianInput;
@@ -7405,6 +8011,7 @@
         window.saveKehadiranSiswa = saveKehadiranSiswa;
         window.renderKkm = renderKkm;
         window.setKkmGrade = setKkmGrade;
+        window.onChangeKkmGuruFilter = onChangeKkmGuruFilter;
         window.updateKkmRowPreview = updateKkmRowPreview;
         window.applyBulkKkm = applyBulkKkm;
         window.saveKkm = saveKkm;
@@ -7443,7 +8050,14 @@
         window.saveAkunKepsek = saveAkunKepsek;
         window.resetAkunKepsek = resetAkunKepsek;
         window.printKeadaanPegawai = printKeadaanPegawai;
-        window.triggerRender = () => renderContent(currentCategory);
+        window.triggerRender = () => {
+            updateSidebarRoleVisibility();
+            if (sessionStorage.getItem('siakad_role') === 'Guru' && ['rekap_nilai', 'sertifikat_juara', 'rapor'].includes(currentCategory) && !isLoggedInGuruWaliKelas()) {
+                navigate('dashboard');
+                return;
+            }
+            renderContent(currentCategory);
+        };
 
         window.onload = () => {
             const isLoggedIn = sessionStorage.getItem('siakad_logged_in');
