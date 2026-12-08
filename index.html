@@ -1078,8 +1078,8 @@
                 });
             }
 
-            // Menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor hanya muncul untuk Admin/Kepsek atau Guru Wali Kelas
-            ['li-rekap_nilai', 'li-sertifikat_juara', 'li-rapor'].forEach(id => {
+            // Menu Ekstrakurikuler & Kokurikuler, Rekap Nilai & Juara, Sertifikat Juara, dan Rapor hanya muncul untuk Admin/Kepsek atau Guru Wali Kelas
+            ['li-ekskul_kokurikuler', 'li-rekap_nilai', 'li-sertifikat_juara', 'li-rapor'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !canViewWaliMenus);
             });
@@ -1265,8 +1265,8 @@
                 return;
             }
 
-            // Proteksi akses menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor khusus Guru Wali Kelas
-            if (isGuru && ['rekap_nilai', 'sertifikat_juara', 'rapor'].includes(page) && !isLoggedInGuruWaliKelas()) {
+            // Proteksi akses menu Ekstrakurikuler & Kokurikuler, Rekap Nilai & Juara, Sertifikat Juara, dan Rapor khusus Guru Wali Kelas
+            if (isGuru && ['ekskul_kokurikuler', 'rekap_nilai', 'sertifikat_juara', 'rapor'].includes(page) && !isLoggedInGuruWaliKelas()) {
                 showAppDialog('alert', 'Khusus Wali Kelas', 'Menu ini hanya tersedia untuk Guru yang ditetapkan sebagai Wali Kelas.');
                 return;
             }
@@ -3657,39 +3657,44 @@
         function renderEkskulKokurikuler(container) {
             if (!appData.ekskulKokurikuler) appData.ekskulKokurikuler = {};
 
-            const semuaKelas = Object.values(appData.kelas).flat();
+            const semuaKelas = getAllowedWaliClasses();
+            if (activeEkskulClass && !semuaKelas.includes(activeEkskulClass)) {
+                activeEkskulClass = '';
+                activeEkskulStudent = '';
+            }
+            if (!activeEkskulClass && semuaKelas.length === 1) {
+                activeEkskulClass = semuaKelas[0];
+            }
+
             container.innerHTML = `
                 <datalist id="ekskulSuggestions">
-                    <option value="Pramuka">
-                    <option value="PMR (Palang Merah Remaja)">
-                    <option value="OSIS">
-                    <option value="Paskibra">
-                    <option value="Futsal / Sepak Bola">
-                    <option value="Bola Voli">
-                    <option value="Bulu Tangkis">
-                    <option value="Seni Tari">
-                    <option value="Seni Musik / Paduan Suara">
-                    <option value="Rohis / Kerohanian">
-                    <option value="KIR (Karya Ilmiah Remaja)">
-                    <option value="Drumband">
+                    <option value="Pramuka"></option>
+                    <option value="PMR (Palang Merah Remaja)"></option>
+                    <option value="OSIS"></option>
+                    <option value="Futsal"></option>
+                    <option value="Bola Voli"></option>
+                    <option value="Seni Tari"></option>
+                    <option value="Paduan Suara"></option>
+                    <option value="Paskibra"></option>
+                    <option value="Rohis / Kerohanian"></option>
+                    <option value="Klub Sains / Literasi"></option>
                 </datalist>
                 <datalist id="kokurikulerSuggestions">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Gaya Hidup Berkelanjutan">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Kearifan Lokal">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Bhinneka Tunggal Ika">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Bangunlah Jiwa dan Raganya">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Suara Demokrasi">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Kewirausahaan">
-                    <option value="Projek Penguatan Profil Pelajar Pancasila (P5) - Berekayasa dan Berteknologi">
-                    <option value="Penguatan Literasi dan Numerasi">
+                    <option value="Projek P5 - Gaya Hidup Berkelanjutan"></option>
+                    <option value="Projek P5 - Kearifan Lokal"></option>
+                    <option value="Projek P5 - Bhinneka Tunggal Ika"></option>
+                    <option value="Projek P5 - Bangunlah Jiwa dan Raganya"></option>
+                    <option value="Projek P5 - Suara Demokrasi"></option>
+                    <option value="Projek P5 - Kewirausahaan"></option>
+                    <option value="Penguatan Literasi &amp; Numerasi"></option>
                 </datalist>
 
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <div class="flex items-center gap-3">
                         <div class="bg-amber-100 text-amber-600 p-3 rounded-lg"><i class="fas fa-medal text-xl"></i></div>
                         <div>
-                            <h2 class="text-xl font-bold text-gray-800">Ekstrakurikuler & Kokurikuler</h2>
-                            <p class="text-sm text-gray-500">Input kegiatan ekstrakurikuler dan kokurikuler siswa (otomatis tampil di Rapor tepat di bawah Poin C. Keterampilan).</p>
+                            <h2 class="text-xl font-bold text-gray-800">Ekstrakurikuler &amp; Kokurikuler</h2>
+                            <p class="text-sm text-gray-500">Input kegiatan Ekstrakurikuler (D) dan Kokurikuler (E) siswa yang otomatis masuk ke halaman Rapor.</p>
                         </div>
                     </div>
                     <button onclick="saveEkskulKokurikuler()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -3697,17 +3702,17 @@
                     </button>
                 </div>
 
-                <div id="ekskulFilterCard" class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <div id="ekskulSelectorCard" class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Kelas</label>
-                        <select id="ekskulKelasSelect" onchange="updateEkskulSiswaList()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-medium text-gray-700">
+                        <select id="ekskulKelasSelect" onchange="updateEkskulSiswaList()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none font-medium text-gray-700">
                             <option value="">-- Pilih Kelas --</option>
                             ${semuaKelas.map(cls => `<option value="${escapeHtmlText(cls)}" ${activeEkskulClass === cls ? 'selected' : ''}>Kelas ${escapeHtmlText(cls)}</option>`).join('')}
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Siswa (Hanya Aktif)</label>
-                        <select id="ekskulSiswaSelect" onchange="loadStudentEkskulForm()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-medium text-gray-700">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Siswa</label>
+                        <select id="ekskulSiswaSelect" onchange="loadStudentEkskulForm()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none font-medium text-gray-700">
                             <option value="">-- Pilih Siswa --</option>
                         </select>
                     </div>
@@ -3715,32 +3720,33 @@
 
                 <div id="ekskulEditorArea" class="mb-8">
                     <div class="bg-white p-10 text-center rounded-xl border border-gray-200 text-gray-500">
-                        <i class="fas fa-user-check text-4xl text-amber-200 mb-3"></i>
-                        <p class="font-medium">Silakan pilih kelas dan siswa terlebih dahulu untuk mengisi Ekstrakurikuler & Kokurikuler.</p>
+                        <i class="fas fa-medal text-4xl text-amber-200 mb-3"></i>
+                        <p class="font-medium">Silakan pilih <b>Kelas</b> dan <b>Siswa</b> terlebih dahulu untuk mengisi Ekstrakurikuler &amp; Kokurikuler.</p>
                     </div>
                 </div>
 
-                <div id="ekskulSummaryContainer" class="hidden bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
                     <div class="p-4 sm:p-5 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 id="ekskulSummaryTitle" class="font-bold text-gray-800 flex items-center gap-2">
-                                <i class="fas fa-list-ul text-amber-600"></i> Rekapitulasi Ekstrakurikuler & Kokurikuler Siswa
+                                <i class="fas fa-list-ul text-amber-600"></i> Rekap Ekstrakurikuler &amp; Kokurikuler Siswa
                             </h3>
-                            <p class="text-xs text-gray-500 mt-0.5">Klik tombol <b>Input / Edit</b> untuk mengisi atau memperbarui data siswa.</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Klik tombol <b>Kelola</b> pada salah satu siswa untuk mengisi atau mengubah data.</p>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[760px]">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
                             <thead>
                                 <tr class="bg-white border-b border-gray-200 text-gray-600 text-xs uppercase tracking-wider">
                                     <th class="p-4 font-bold w-12 text-center">No</th>
-                                    <th class="p-4 font-bold w-48">Nama Siswa</th>
-                                    <th class="p-4 font-bold text-amber-700">Ekstrakurikuler</th>
-                                    <th class="p-4 font-bold text-teal-700">Kokurikuler</th>
+                                    <th class="p-4 font-bold">Nama Siswa</th>
+                                    <th class="p-4 font-bold text-amber-700">D. Ekstrakurikuler</th>
+                                    <th class="p-4 font-bold text-teal-700">E. Kokurikuler</th>
                                     <th class="p-4 font-bold w-28 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody id="ekskulSummaryBody" class="divide-y divide-gray-100 text-sm">
+                            <tbody id="ekskulClassSummaryBody" class="divide-y divide-gray-100 text-sm">
+                                <tr><td colspan="5" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -3748,17 +3754,16 @@
             `;
 
             if (activeEkskulClass) {
-                setTimeout(() => updateEkskulSiswaList(true), 30);
+                setTimeout(() => updateEkskulSiswaList(), 30);
             }
         }
 
-        function updateEkskulSiswaList(keepSelectedStudent = false) {
+        function updateEkskulSiswaList() {
             const kelasEl = document.getElementById('ekskulKelasSelect');
             const siswaEl = document.getElementById('ekskulSiswaSelect');
             if (!kelasEl || !siswaEl) return;
 
             const cls = kelasEl.value;
-            const prevStudent = keepSelectedStudent ? activeEkskulStudent : '';
             activeEkskulClass = cls;
 
             if (!cls) {
@@ -3770,14 +3775,12 @@
             }
 
             const siswas = (appData.siswa || []).filter(s => s.kelas === cls && (!s.status || s.status === 'Aktif' || s.status === 'Tinggal Kelas'));
-            siswaEl.innerHTML = `<option value="">-- Pilih Siswa --</option>` +
-                siswas.map(s => `<option value="${escapeHtmlText(s.id)}" ${prevStudent === s.id ? 'selected' : ''}>${escapeHtmlText(s.name)} (${escapeHtmlText(s.id)})</option>`).join('');
-
-            if (prevStudent && siswas.some(s => s.id === prevStudent)) {
-                activeEkskulStudent = prevStudent;
-            } else {
+            if (activeEkskulStudent && !siswas.some(s => s.id === activeEkskulStudent)) {
                 activeEkskulStudent = '';
             }
+
+            siswaEl.innerHTML = `<option value="">-- Pilih Siswa --</option>` +
+                siswas.map(s => `<option value="${escapeHtmlText(s.id)}" ${activeEkskulStudent === s.id ? 'selected' : ''}>${escapeHtmlText(s.name)} (${escapeHtmlText(s.id)})</option>`).join('');
 
             loadStudentEkskulForm();
             renderEkskulClassSummary();
@@ -3794,61 +3797,46 @@
             if (!studentId) {
                 editorArea.innerHTML = `
                     <div class="bg-white p-10 text-center rounded-xl border border-gray-200 text-gray-500">
-                        <i class="fas fa-user-check text-4xl text-amber-200 mb-3"></i>
-                        <p class="font-medium">Silakan pilih siswa pada kolom di atas atau klik tombol <b>Input / Edit</b> pada tabel rekapitulasi kelas di bawah.</p>
+                        <i class="fas fa-user-graduate text-4xl text-amber-200 mb-3"></i>
+                        <p class="font-medium">Silakan pilih <b>Siswa</b> di atas atau klik tombol <b>Kelola</b> pada tabel rekap di bawah.</p>
                     </div>
                 `;
                 return;
             }
 
-            const student = appData.siswa.find(s => s.id === studentId);
-            if (!student) return;
-
-            const dataStudent = (appData.ekskulKokurikuler && appData.ekskulKokurikuler[studentId]) ? appData.ekskulKokurikuler[studentId] : {};
-            const ekskulList = Array.isArray(dataStudent.ekstrakurikuler) ? dataStudent.ekstrakurikuler : [];
-            const kokurikulerList = Array.isArray(dataStudent.kokurikuler) ? dataStudent.kokurikuler : [];
+            const student = (appData.siswa || []).find(s => s.id === studentId);
+            const studentName = student ? student.name : 'Siswa';
+            const dataSt = (appData.ekskulKokurikuler && appData.ekskulKokurikuler[studentId]) ? appData.ekskulKokurikuler[studentId] : {};
+            const ekskulList = Array.isArray(dataSt.ekstrakurikuler) ? dataSt.ekstrakurikuler : [];
+            const kokuList = Array.isArray(dataSt.kokurikuler) ? dataSt.kokurikuler : [];
 
             const ekskulRowsHtml = ekskulList.length > 0
-                ? ekskulList.map((item, idx) => createEkskulRowHtml('ekstrakurikuler', idx + 1, item)).join('')
+                ? ekskulList.map((it, idx) => createEkskulRowHtml('ekstrakurikuler', idx + 1, it)).join('')
                 : createEkskulRowHtml('ekstrakurikuler', 1, {});
 
-            const kokurikulerRowsHtml = kokurikulerList.length > 0
-                ? kokurikulerList.map((item, idx) => createEkskulRowHtml('kokurikuler', idx + 1, item)).join('')
+            const kokuRowsHtml = kokuList.length > 0
+                ? kokuList.map((it, idx) => createEkskulRowHtml('kokurikuler', idx + 1, it)).join('')
                 : createEkskulRowHtml('kokurikuler', 1, {});
 
             editorArea.innerHTML = `
-                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold shadow-sm">
-                            <i class="fas fa-user-graduate"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-gray-800 text-base">${escapeHtmlText(student.name)}</h3>
-                            <p class="text-xs text-gray-600">NISN: <b>${escapeHtmlText(student.id)}</b> &bull; Kelas: <b>${escapeHtmlText(student.kelas || '-')}</b></p>
-                        </div>
-                    </div>
-                    <span class="text-xs font-semibold text-amber-800 bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 w-max">
-                        <i class="fas fa-print mr-1"></i> Masuk di Rapor Poin D & E
-                    </span>
-                </div>
-
-                <div class="space-y-6">
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Panel D. Ekstrakurikuler -->
                     <div class="bg-white rounded-xl shadow-sm border border-amber-200 overflow-hidden">
-                        <div class="p-4 bg-amber-50 border-b border-amber-100 flex items-center justify-between gap-2">
+                        <div class="p-4 bg-amber-50 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <div class="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-sm">
                                     <i class="fas fa-running"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-bold text-amber-950 text-base">D. Ekstrakurikuler</h3>
-                                    <p class="text-xs text-amber-700">Kegiatan pengembangan bakat & minat (Pramuka, PMR, Olahraga, Seni, dll).</p>
+                                    <h3 class="font-bold text-amber-900 text-base">D. Ekstrakurikuler</h3>
+                                    <p class="text-xs text-amber-700">${escapeHtmlText(studentName)} &bull; Kelas ${escapeHtmlText(student ? student.kelas : activeEkskulClass)}</p>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2 flex-shrink-0">
-                                <button type="button" onclick="removeLastEkskulRow('ekstrakurikuler')" class="px-3 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5" title="Hapus kolom terakhir">
-                                    <i class="fas fa-minus"></i> <span class="hidden sm:inline">Hapus Kolom</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="removeLastEkskulRow('ekstrakurikuler')" class="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5">
+                                    <i class="fas fa-minus"></i> Hapus Kolom
                                 </button>
-                                <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
+                                <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
                                     <i class="fas fa-plus"></i> Tambah
                                 </button>
                             </div>
@@ -3857,37 +3845,38 @@
                             <div id="ekskul-list-ekstrakurikuler" class="space-y-3">
                                 ${ekskulRowsHtml}
                             </div>
-                            <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="mt-4 w-full py-2.5 border-2 border-dashed border-amber-200 hover:border-amber-400 hover:bg-amber-50/60 text-amber-700 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="addEkskulRow('ekstrakurikuler')" class="mt-4 w-full py-2 border-2 border-dashed border-amber-200 hover:border-amber-400 hover:bg-amber-50/60 text-amber-700 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
                                 <i class="fas fa-plus-circle"></i> Tambah Kegiatan Ekstrakurikuler
                             </button>
                         </div>
                     </div>
 
+                    <!-- Panel E. Kokurikuler -->
                     <div class="bg-white rounded-xl shadow-sm border border-teal-200 overflow-hidden">
-                        <div class="p-4 bg-teal-50 border-b border-teal-100 flex items-center justify-between gap-2">
+                        <div class="p-4 bg-teal-50 border-b border-teal-100 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-sm">
                                     <i class="fas fa-project-diagram"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-bold text-teal-950 text-base">E. Kokurikuler</h3>
-                                    <p class="text-xs text-teal-700">Kegiatan penguatan kompetensi & karakter (Projek P5, Literasi, Numerasi, dll).</p>
+                                    <h3 class="font-bold text-teal-900 text-base">E. Kokurikuler</h3>
+                                    <p class="text-xs text-teal-700">${escapeHtmlText(studentName)} &bull; Kelas ${escapeHtmlText(student ? student.kelas : activeEkskulClass)}</p>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2 flex-shrink-0">
-                                <button type="button" onclick="removeLastEkskulRow('kokurikuler')" class="px-3 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5" title="Hapus kolom terakhir">
-                                    <i class="fas fa-minus"></i> <span class="hidden sm:inline">Hapus Kolom</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="removeLastEkskulRow('kokurikuler')" class="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5">
+                                    <i class="fas fa-minus"></i> Hapus Kolom
                                 </button>
-                                <button type="button" onclick="addEkskulRow('kokurikuler')" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
+                                <button type="button" onclick="addEkskulRow('kokurikuler')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5">
                                     <i class="fas fa-plus"></i> Tambah
                                 </button>
                             </div>
                         </div>
                         <div class="p-4 sm:p-5">
                             <div id="ekskul-list-kokurikuler" class="space-y-3">
-                                ${kokurikulerRowsHtml}
+                                ${kokuRowsHtml}
                             </div>
-                            <button type="button" onclick="addEkskulRow('kokurikuler')" class="mt-4 w-full py-2.5 border-2 border-dashed border-teal-200 hover:border-teal-400 hover:bg-teal-50/60 text-teal-700 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="addEkskulRow('kokurikuler')" class="mt-4 w-full py-2 border-2 border-dashed border-teal-200 hover:border-teal-400 hover:bg-teal-50/60 text-teal-700 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
                                 <i class="fas fa-plus-circle"></i> Tambah Kegiatan Kokurikuler
                             </button>
                         </div>
@@ -3902,76 +3891,57 @@
             siswaEl.value = studentId;
             loadStudentEkskulForm();
             renderEkskulClassSummary();
-            const card = document.getElementById('ekskulFilterCard');
+            const card = document.getElementById('ekskulSelectorCard');
             if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function renderEkskulClassSummary() {
-            const wrapper = document.getElementById('ekskulSummaryContainer');
+            const tbody = document.getElementById('ekskulClassSummaryBody');
             const titleEl = document.getElementById('ekskulSummaryTitle');
-            const tbody = document.getElementById('ekskulSummaryBody');
-            if (!wrapper || !tbody) return;
+            if (!tbody) return;
 
-            if (!activeEkskulClass) {
-                wrapper.classList.add('hidden');
-                tbody.innerHTML = '';
-                return;
+            if (titleEl) {
+                titleEl.innerHTML = `<i class="fas fa-list-ul text-amber-600"></i> Rekap Ekstrakurikuler &amp; Kokurikuler ${activeEkskulClass ? '- Kelas ' + escapeHtmlText(activeEkskulClass) : 'Siswa'}`;
             }
 
-            wrapper.classList.remove('hidden');
-            if (titleEl) {
-                titleEl.innerHTML = `<i class="fas fa-list-ul text-amber-600"></i> Rekapitulasi Ekstrakurikuler & Kokurikuler - Kelas ${escapeHtmlText(activeEkskulClass)}`;
+            if (!activeEkskulClass) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu.</td></tr>`;
+                return;
             }
 
             const siswas = (appData.siswa || []).filter(s => s.kelas === activeEkskulClass && (!s.status || s.status === 'Aktif' || s.status === 'Tinggal Kelas'));
             if (siswas.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di kelas ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di Kelas ${escapeHtmlText(activeEkskulClass)}.</td></tr>`;
                 return;
             }
 
-            const formatListPreview = (list, badgeCls) => {
-                if (!Array.isArray(list) || list.length === 0) {
-                    return `<span class="text-xs text-gray-400 italic">Belum diisi</span>`;
-                }
-                return `
-                    <ul class="space-y-1.5 text-xs">
-                        ${list.map((it, idx) => `
-                            <li class="leading-snug">
-                                <span class="font-semibold text-gray-800">${idx + 1}. ${escapeHtmlText(it.kegiatan || '-')}</span>
-                                ${it.predikat ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${badgeCls}">${escapeHtmlText(it.predikat)}</span>` : ''}
-                                ${it.keterangan ? `<div class="text-gray-500 pl-3 mt-0.5">${escapeHtmlText(it.keterangan)}</div>` : ''}
-                            </li>
-                        `).join('')}
-                    </ul>
-                `;
-            };
-
-            let rows = '';
-            siswas.forEach((s, index) => {
+            tbody.innerHTML = siswas.map((s, idx) => {
                 const stData = (appData.ekskulKokurikuler && appData.ekskulKokurikuler[s.id]) ? appData.ekskulKokurikuler[s.id] : {};
-                const ekskulArr = Array.isArray(stData.ekstrakurikuler) ? stData.ekstrakurikuler : [];
-                const kokuArr = Array.isArray(stData.kokurikuler) ? stData.kokurikuler : [];
-                const isSelected = activeEkskulStudent === s.id;
+                const eks = Array.isArray(stData.ekstrakurikuler) ? stData.ekstrakurikuler : [];
+                const kok = Array.isArray(stData.kokurikuler) ? stData.kokurikuler : [];
 
-                rows += `
+                const renderChips = (items, cls) => items.length > 0
+                    ? `<div class="flex flex-wrap gap-1.5">${items.map(it => `<span class="px-2 py-0.5 rounded-full text-xs font-medium border ${cls}">${escapeHtmlText(it.kegiatan || '-')}${it.predikat ? ' (' + escapeHtmlText(it.predikat) + ')' : ''}</span>`).join('')}</div>`
+                    : `<span class="text-xs text-gray-400 italic">Belum diisi</span>`;
+
+                const isSelected = activeEkskulStudent === s.id;
+                return `
                     <tr class="hover:bg-amber-50/40 transition-colors ${isSelected ? 'bg-amber-50/70' : ''}">
-                        <td class="p-4 text-center text-gray-500 align-top">${index + 1}</td>
-                        <td class="p-4 align-top">
-                            <div class="font-semibold text-gray-800">${escapeHtmlText(s.name)}</div>
-                            <div class="text-xs text-gray-500">${escapeHtmlText(s.id)}</div>
+                        <td class="p-4 text-center text-gray-500 align-top">${idx + 1}</td>
+                        <td class="p-4 font-semibold text-gray-800 align-top">
+                            ${escapeHtmlText(s.name)}
+                            <div class="text-xs text-gray-400 font-normal">${escapeHtmlText(s.id)}</div>
                         </td>
-                        <td class="p-4 align-top">${formatListPreview(ekskulArr, 'bg-amber-100 text-amber-800')}</td>
-                        <td class="p-4 align-top">${formatListPreview(kokuArr, 'bg-teal-100 text-teal-800')}</td>
+                        <td class="p-4 align-top">${renderChips(eks, 'bg-amber-50 text-amber-800 border-amber-200')}</td>
+                        <td class="p-4 align-top">${renderChips(kok, 'bg-teal-50 text-teal-800 border-teal-200')}</td>
                         <td class="p-4 text-center align-top">
-                            <button type="button" onclick="selectEkskulStudentFromTable('${escapeHtmlText(s.id)}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-600 text-amber-800 hover:text-white rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5">
-                                <i class="fas fa-edit"></i> Input / Edit
+                            <button type="button" onclick="selectEkskulStudentFromTable('${escapeHtmlText(s.id)}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-600 text-amber-800 hover:text-white rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1">
+                                <i class="fas fa-edit"></i> Kelola
                             </button>
                         </td>
                     </tr>
                 `;
-            });
-
-            tbody.innerHTML = rows;
+            }).join('');
         }
 
         function saveEkskulKokurikuler() {
@@ -3980,6 +3950,15 @@
             if (!studentId) {
                 showAppDialog('alert', 'Peringatan', 'Silakan pilih kelas dan siswa terlebih dahulu.');
                 return;
+            }
+
+            const student = (appData.siswa || []).find(s => s.id === studentId);
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                const allowedClasses = getLoggedInGuruWaliClasses();
+                if (!student || !allowedClasses.includes(student.kelas)) {
+                    showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat mengisi Ekstrakurikuler & Kokurikuler untuk siswa di kelas binaan Anda.');
+                    return;
+                }
             }
 
             const collectRows = (jenis) => {
@@ -4008,7 +3987,6 @@
                 delete appData.ekskulKokurikuler[studentId];
             }
 
-            const student = appData.siswa.find(s => s.id === studentId);
             const studentName = student ? student.name : 'Siswa';
 
             saveDataLocally().then(() => {
@@ -4018,10 +3996,10 @@
             });
         }
 
-        // Merender halaman menu Kehadiran Siswa
+        // Merender menu Kehadiran Siswa (otomatis terhubung ke Poin F. KETIDAKHADIRAN pada Rapor)
         function renderKehadiran(container) {
             if (!appData.kehadiran) appData.kehadiran = {};
-            const semuaKelas = Object.values(appData.kelas).flat();
+            const semuaKelas = Object.values(appData.kelas || {}).flat();
 
             container.innerHTML = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -4029,7 +4007,7 @@
                         <div class="bg-sky-100 text-sky-600 p-3 rounded-lg"><i class="fas fa-user-check text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Kehadiran Siswa</h2>
-                            <p class="text-sm text-gray-500">Input rekapitulasi Sakit, Izin, dan Tanpa Keterangan siswa (otomatis tampil di Rapor Poin F. Ketidakhadiran).</p>
+                            <p class="text-sm text-gray-500">Input rekapitulasi ketidakhadiran (Sakit, Izin, Tanpa Keterangan) yang otomatis masuk ke Rapor.</p>
                         </div>
                     </div>
                     <button onclick="saveKehadiranSiswa()" class="bg-sky-600 hover:bg-sky-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -4038,23 +4016,19 @@
                 </div>
 
                 <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <div class="w-full sm:w-80">
+                    <div class="w-full sm:w-72">
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pilih Kelas</label>
-                        <select id="kehadiranKelasSelect" onchange="updateKehadiranSiswaList()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none font-medium text-gray-700">
+                        <select id="kehadiranKelasSelect" onchange="updateKehadiranSiswaList()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none font-medium text-gray-700">
                             <option value="">-- Pilih Kelas --</option>
                             ${semuaKelas.map(cls => `<option value="${escapeHtmlText(cls)}" ${activeKehadiranClass === cls ? 'selected' : ''}>Kelas ${escapeHtmlText(cls)}</option>`).join('')}
                         </select>
                     </div>
-                    <div id="kehadiranStatsBadge" class="flex flex-wrap items-center gap-2 text-xs">
-                        <span class="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 font-medium">
-                            <i class="fas fa-info-circle mr-1"></i> Pilih kelas untuk mengisi rekap ketidakhadiran siswa.
-                        </span>
-                    </div>
+                    <p class="text-xs text-gray-500"><i class="fas fa-info-circle text-sky-500 mr-1"></i> Masukkan jumlah hari ketidakhadiran selama 1 semester (isi 0 jika selalu hadir).</p>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse min-w-[700px]">
+                        <table class="w-full text-left border-collapse min-w-[650px]">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 text-xs uppercase tracking-wider">
                                     <th class="p-4 font-bold w-12 text-center">No</th>
@@ -4062,12 +4036,12 @@
                                     <th class="p-4 font-bold">Nama Siswa</th>
                                     <th class="p-4 font-bold w-32 text-center text-amber-700">Sakit (Hari)</th>
                                     <th class="p-4 font-bold w-32 text-center text-blue-700">Izin (Hari)</th>
-                                    <th class="p-4 font-bold w-36 text-center text-rose-700">Tanpa Ket. (Alpha)</th>
-                                    <th class="p-4 font-bold w-28 text-center text-sky-700">Total Absen</th>
+                                    <th class="p-4 font-bold w-36 text-center text-red-700">Tanpa Ket. / Alpha</th>
+                                    <th class="p-4 font-bold w-28 text-center text-gray-700">Total Absen</th>
                                 </tr>
                             </thead>
                             <tbody id="kehadiranSiswaTableBody" class="divide-y divide-gray-100 text-sm">
-                                <tr><td colspan="7" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu untuk menampilkan daftar siswa.</td></tr>
+                                <tr><td colspan="7" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -4082,106 +4056,63 @@
         function updateKehadiranSiswaList() {
             const kelasEl = document.getElementById('kehadiranKelasSelect');
             const tbody = document.getElementById('kehadiranSiswaTableBody');
-            const statsBadge = document.getElementById('kehadiranStatsBadge');
             if (!kelasEl || !tbody) return;
 
             const cls = kelasEl.value;
             activeKehadiranClass = cls;
 
             if (!cls) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu untuk menampilkan daftar siswa.</td></tr>`;
-                if (statsBadge) {
-                    statsBadge.innerHTML = `
-                        <span class="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 font-medium">
-                            <i class="fas fa-info-circle mr-1"></i> Pilih kelas untuk mengisi rekap ketidakhadiran siswa.
-                        </span>
-                    `;
-                }
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-500">Silakan pilih kelas terlebih dahulu.</td></tr>`;
                 return;
             }
 
             const siswas = (appData.siswa || []).filter(s => s.kelas === cls && (!s.status || s.status === 'Aktif' || s.status === 'Tinggal Kelas'));
             if (siswas.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di kelas ini.</td></tr>`;
-                if (statsBadge) {
-                    statsBadge.innerHTML = `<span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-medium">0 Siswa Aktif</span>`;
-                }
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-500">Tidak ada siswa aktif di Kelas ${escapeHtmlText(cls)}.</td></tr>`;
                 return;
             }
 
-            let rows = '';
-            siswas.forEach((s, index) => {
-                const kData = (appData.kehadiran && appData.kehadiran[s.id]) ? appData.kehadiran[s.id] : {};
-                const sakitVal = (kData.sakit !== undefined && kData.sakit !== null && kData.sakit !== '') ? Number(kData.sakit) : 0;
-                const izinVal = (kData.izin !== undefined && kData.izin !== null && kData.izin !== '') ? Number(kData.izin) : 0;
-                const alphaVal = (kData.alpha !== undefined && kData.alpha !== null && kData.alpha !== '') ? Number(kData.alpha) : 0;
-                const totalVal = sakitVal + izinVal + alphaVal;
+            tbody.innerHTML = siswas.map((s, idx) => {
+                const kh = (appData.kehadiran && appData.kehadiran[s.id]) ? appData.kehadiran[s.id] : { sakit: 0, izin: 0, alpha: 0 };
+                const sakit = Number(kh.sakit || 0);
+                const izin = Number(kh.izin || 0);
+                const alpha = Number(kh.alpha || 0);
+                const total = sakit + izin + alpha;
 
-                rows += `
-                    <tr id="kehadiran-row-${index}" class="kehadiran-siswa-row hover:bg-sky-50/40 transition-colors" data-studentid="${escapeHtmlText(s.id)}">
-                        <td class="p-4 text-center text-gray-500">${index + 1}</td>
-                        <td class="p-4 font-medium text-gray-700">${escapeHtmlText(s.id)}</td>
+                return `
+                    <tr id="kehadiran-row-${idx}" class="kehadiran-siswa-row hover:bg-sky-50/40 transition-colors" data-studentid="${escapeHtmlText(s.id)}">
+                        <td class="p-4 text-center text-gray-500">${idx + 1}</td>
+                        <td class="p-4 font-medium text-gray-600">${escapeHtmlText(s.id)}</td>
                         <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(s.name)}</td>
                         <td class="p-4 text-center">
-                            <input type="number" min="0" value="${sakitVal}" oninput="recalcTotalKehadiran(${index})" class="input-kehadiran-sakit w-24 px-2.5 py-1.5 text-center font-semibold border border-amber-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-amber-50/30">
+                            <input type="number" min="0" value="${sakit}" oninput="recalcTotalKehadiran(${idx})" class="input-sakit w-20 px-2.5 py-1.5 text-center font-semibold border border-amber-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none bg-amber-50/30">
                         </td>
                         <td class="p-4 text-center">
-                            <input type="number" min="0" value="${izinVal}" oninput="recalcTotalKehadiran(${index})" class="input-kehadiran-izin w-24 px-2.5 py-1.5 text-center font-semibold border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50/30">
+                            <input type="number" min="0" value="${izin}" oninput="recalcTotalKehadiran(${idx})" class="input-izin w-20 px-2.5 py-1.5 text-center font-semibold border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50/30">
                         </td>
                         <td class="p-4 text-center">
-                            <input type="number" min="0" value="${alphaVal}" oninput="recalcTotalKehadiran(${index})" class="input-kehadiran-alpha w-24 px-2.5 py-1.5 text-center font-semibold border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none bg-rose-50/30">
+                            <input type="number" min="0" value="${alpha}" oninput="recalcTotalKehadiran(${idx})" class="input-alpha w-20 px-2.5 py-1.5 text-center font-semibold border border-red-200 rounded-lg focus:ring-2 focus:ring-red-500 outline-none bg-red-50/30">
                         </td>
                         <td class="p-4 text-center">
-                            <span id="kehadiran-total-${index}" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">${totalVal} hari</span>
+                            <span id="kehadiran-total-${idx}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${total > 0 ? 'bg-sky-100 text-sky-800' : 'bg-gray-100 text-gray-600'}">${total} hari</span>
                         </td>
                     </tr>
                 `;
-            });
-
-            tbody.innerHTML = rows;
-            updateKehadiranSummaryBadge();
+            }).join('');
         }
 
         function recalcTotalKehadiran(rowIdx) {
             const row = document.getElementById(`kehadiran-row-${rowIdx}`);
-            if (!row) return;
+            const badge = document.getElementById(`kehadiran-total-${rowIdx}`);
+            if (!row || !badge) return;
 
-            const sInput = row.querySelector('.input-kehadiran-sakit');
-            const iInput = row.querySelector('.input-kehadiran-izin');
-            const aInput = row.querySelector('.input-kehadiran-alpha');
-            const totalEl = document.getElementById(`kehadiran-total-${rowIdx}`);
+            const s = Math.max(0, parseInt(row.querySelector('.input-sakit')?.value || '0', 10) || 0);
+            const i = Math.max(0, parseInt(row.querySelector('.input-izin')?.value || '0', 10) || 0);
+            const a = Math.max(0, parseInt(row.querySelector('.input-alpha')?.value || '0', 10) || 0);
+            const total = s + i + a;
 
-            const s = Math.max(0, parseInt(sInput ? sInput.value : '0', 10) || 0);
-            const i = Math.max(0, parseInt(iInput ? iInput.value : '0', 10) || 0);
-            const a = Math.max(0, parseInt(aInput ? aInput.value : '0', 10) || 0);
-
-            if (totalEl) totalEl.innerText = `${s + i + a} hari`;
-            updateKehadiranSummaryBadge();
-        }
-
-        function updateKehadiranSummaryBadge() {
-            const statsBadge = document.getElementById('kehadiranStatsBadge');
-            if (!statsBadge) return;
-
-            const rows = document.querySelectorAll('.kehadiran-siswa-row');
-            if (rows.length === 0) return;
-
-            let sumS = 0, sumI = 0, sumA = 0;
-            rows.forEach(row => {
-                const s = Math.max(0, parseInt(row.querySelector('.input-kehadiran-sakit')?.value || '0', 10) || 0);
-                const i = Math.max(0, parseInt(row.querySelector('.input-kehadiran-izin')?.value || '0', 10) || 0);
-                const a = Math.max(0, parseInt(row.querySelector('.input-kehadiran-alpha')?.value || '0', 10) || 0);
-                sumS += s;
-                sumI += i;
-                sumA += a;
-            });
-
-            statsBadge.innerHTML = `
-                <span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 font-semibold">${rows.length} Siswa</span>
-                <span class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold">Sakit: ${sumS}</span>
-                <span class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold">Izin: ${sumI}</span>
-                <span class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Alpha: ${sumA}</span>
-            `;
+            badge.innerText = `${total} hari`;
+            badge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${total > 0 ? 'bg-sky-100 text-sky-800' : 'bg-gray-100 text-gray-600'}`;
         }
 
         function saveKehadiranSiswa() {
@@ -4194,7 +4125,7 @@
 
             const rows = document.querySelectorAll('.kehadiran-siswa-row');
             if (rows.length === 0) {
-                showAppDialog('alert', 'Data Kosong', 'Belum ada daftar siswa yang ditampilkan untuk disimpan.');
+                showAppDialog('alert', 'Data Kosong', 'Belum ada daftar siswa yang ditampilkan.');
                 return;
             }
 
@@ -4203,96 +4134,88 @@
             rows.forEach(row => {
                 const studentId = row.getAttribute('data-studentid');
                 if (!studentId) return;
-
-                const sInput = row.querySelector('.input-kehadiran-sakit');
-                const iInput = row.querySelector('.input-kehadiran-izin');
-                const aInput = row.querySelector('.input-kehadiran-alpha');
-
-                const sakit = Math.max(0, parseInt(sInput ? sInput.value : '0', 10) || 0);
-                const izin = Math.max(0, parseInt(iInput ? iInput.value : '0', 10) || 0);
-                const alpha = Math.max(0, parseInt(aInput ? aInput.value : '0', 10) || 0);
-
-                if (sInput) sInput.value = sakit;
-                if (iInput) iInput.value = izin;
-                if (aInput) aInput.value = alpha;
-
+                const sakit = Math.max(0, parseInt(row.querySelector('.input-sakit')?.value || '0', 10) || 0);
+                const izin = Math.max(0, parseInt(row.querySelector('.input-izin')?.value || '0', 10) || 0);
+                const alpha = Math.max(0, parseInt(row.querySelector('.input-alpha')?.value || '0', 10) || 0);
                 appData.kehadiran[studentId] = { sakit, izin, alpha };
             });
 
             saveDataLocally().then(() => {
-                updateKehadiranSummaryBadge();
                 showToast(`Data Kehadiran Kelas ${cls} berhasil disimpan!`, 'success');
             });
         }
 
-        // Mengekstrak jenjang kelas (VII, VIII, IX) dari nama rombel (contoh: 'VII.a' -> 'VII')
-        function getGradeFromClass(className) {
-            if (!className) return 'VII';
-            const raw = String(className).trim().split('.')[0].toUpperCase();
-            if (raw === 'VII' || raw === 'VIII' || raw === 'IX') return raw;
+        // Helper menentukan jenjang ('VII', 'VIII', 'IX') dari nama kelas seperti 'VII.a' atau 'VIII'
+        function getGradeFromClass(cls) {
+            if (!cls) return 'VII';
+            const base = String(cls).split('.')[0].trim().toUpperCase();
+            if (base === 'VII' || base === 'VIII' || base === 'IX') return base;
             return 'VII';
         }
 
-        // Mengambil nilai KKM untuk mata pelajaran dan kelas/jenjang tertentu (default 75)
-        function getKkmValue(subjectName, classOrGrade = 'VII') {
-            const grade = getGradeFromClass(classOrGrade);
-            const gradeMap = (appData.kkm && appData.kkm[grade]) ? appData.kkm[grade] : null;
-            let raw = (gradeMap && gradeMap[subjectName] !== undefined && gradeMap[subjectName] !== null && gradeMap[subjectName] !== '')
-                ? gradeMap[subjectName]
-                : undefined;
+        // Mengambil nilai KKM untuk mata pelajaran dan jenjang/kelas tertentu (default 75)
+        function getKkmValue(mapel, clsOrGrade = 'VII') {
+            const grade = getGradeFromClass(clsOrGrade);
+            const gradeMap = (appData.kkm && appData.kkm[grade]) ? appData.kkm[grade] : {};
+            const normMapel = normalizeMapelName(mapel);
 
-            // Fallback ke KKM lama 'Pend. Agama & Budi Pekerti' jika KKM mapel agama spesifik belum diatur
-            if (raw === undefined && AGAMA_SUBJECTS.includes(subjectName) && gradeMap && gradeMap[LEGACY_AGAMA_SUBJECT] !== undefined && gradeMap[LEGACY_AGAMA_SUBJECT] !== null && gradeMap[LEGACY_AGAMA_SUBJECT] !== '') {
+            let raw = gradeMap[normMapel];
+            if (raw === undefined || raw === null || raw === '') {
+                raw = gradeMap[mapel];
+            }
+            if ((raw === undefined || raw === null || raw === '') && AGAMA_SUBJECTS.includes(normMapel)) {
                 raw = gradeMap[LEGACY_AGAMA_SUBJECT];
             }
-
-            // Fallback ke KKM 'Seni Budaya' jika KKM cabang Seni spesifik belum diatur
-            if (raw === undefined && SENI_SUBJECTS.includes(subjectName) && gradeMap && gradeMap[LEGACY_SENI_SUBJECT] !== undefined && gradeMap[LEGACY_SENI_SUBJECT] !== null && gradeMap[LEGACY_SENI_SUBJECT] !== '') {
+            if ((raw === undefined || raw === null || raw === '') && SENI_SUBJECTS.includes(normMapel)) {
                 raw = gradeMap[LEGACY_SENI_SUBJECT];
             }
 
-            const saved = raw !== undefined ? parseInt(raw, 10) : 75;
-            if (isNaN(saved)) return 75;
-            return Math.max(1, Math.min(100, saved));
+            const parsed = Number(raw);
+            if (!isNaN(parsed) && parsed >= 1 && parsed <= 100) {
+                return Math.round(parsed);
+            }
+            return 75;
         }
 
-        // Menghitung rentang interval predikat A, B, C, D standar berdasarkan nilai KKM
-        function getKkmIntervals(kkm) {
-            const k = Math.max(1, Math.min(100, parseInt(kkm, 10) || 75));
-            const interval = Math.max(1, Math.round((100 - k) / 3));
+        // Menghitung batas rentang predikat D, C, B, A berdasarkan nilai KKM
+        function getPredikatIntervals(kkm) {
+            const k = Math.min(100, Math.max(1, Math.round(Number(kkm) || 75)));
+            const range = 100 - k;
+            const step = Math.max(1, Math.round(range / 3));
+
             const cMin = k;
-            const cMax = Math.min(100, k + interval - 1);
-            const bMin = Math.min(100, cMax + 1);
-            const bMax = Math.min(100, bMin + interval - 1);
+            const cMax = Math.min(98, k + step);
+            const bMin = Math.min(99, cMax + 1);
+            const bMax = Math.min(99, bMin + step - 1);
             const aMin = Math.min(100, bMax + 1);
-            return { kkm: k, interval, cMin, cMax, bMin, bMax, aMin };
+
+            return {
+                dText: `< ${k}`,
+                cMin, cMax,
+                bMin, bMax,
+                aMin, aMax: 100
+            };
         }
 
-        // Menentukan predikat huruf (A, B, C, D) berdasarkan skor siswa dan KKM mapel
+        // Mengonversi nilai angka ke predikat A, B, C, atau D sesuai nilai KKM mata pelajaran
         function getPredikatByKkm(score, kkm = 75) {
             const num = Number(score);
-            if (isNaN(num)) return '-';
-            const iv = getKkmIntervals(kkm);
-            if (num < iv.kkm) return 'D';
-            if (num >= iv.aMin) return 'A';
-            if (num >= iv.bMin) return 'B';
-            return 'C';
+            if (isNaN(num) || num <= 0) return '-';
+            const iv = getPredikatIntervals(kkm);
+            if (num < iv.cMin) return 'D';
+            if (num <= iv.cMax) return 'C';
+            if (num <= iv.bMax) return 'B';
+            return 'A';
         }
 
-        function setKkmGrade(grade) {
-            activeKkmGrade = grade;
-            renderContent('kkm');
-        }
-
-        // Menentukan daftar mata pelajaran yang boleh dilihat/diisi pada menu KKM (sesuai mapel yang dicentang pada profil Guru)
+        // Menentukan daftar mata pelajaran yang boleh dilihat/diatur di menu KKM (sesuai mapel yang dicentang pada profil Guru)
         function getKkmAllowedSubjectsInfo() {
             const role = sessionStorage.getItem('siakad_role') || '';
             const isGuruRole = (role === 'Guru');
 
             if (isGuruRole) {
                 const loggedGuru = getLoggedInGuruRecord();
-                const allowedSubjects = getGuruAssignedSubjects(loggedGuru);
-                return { isGuruRole: true, guruObj: loggedGuru, allowedSubjects };
+                return { isGuruRole: true, guruObj: loggedGuru, allowedSubjects: getGuruAssignedSubjects(loggedGuru) };
             }
 
             if (activeKkmGuruFilter) {
@@ -4307,181 +4230,86 @@
             return { isGuruRole: false, guruObj: null, allowedSubjects: null };
         }
 
-        // Membangun HTML banner informasi guru pengampu pada menu KKM Mata Pelajaran
-        function buildKkmGuruBannerHtml(isGuruRole, guruObj, allowedSubjects) {
-            if (isGuruRole) {
-                if (allowedSubjects.length === 0) {
-                    return `
-                        <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
-                            <i class="fas fa-exclamation-triangle text-amber-500 text-sm"></i>
-                            <span>Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi <b>Administrator</b> untuk mencentang mata pelajaran yang Anda ajarkan pada menu <b>Manajemen Guru</b>.</span>
-                        </div>
-                    `;
-                }
-                return `
-                    <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-800">
-                        <i class="fas fa-user-check text-rose-600 text-sm"></i>
-                        <span>Menampilkan khusus <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj ? guruObj.name : (sessionStorage.getItem('siakad_name') || 'Guru'))}</b>.</span>
-                    </div>
-                `;
-            }
-
-            if (guruObj && Array.isArray(allowedSubjects)) {
-                if (allowedSubjects.length === 0) {
-                    return `
-                        <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
-                            <i class="fas fa-exclamation-triangle text-amber-500"></i>
-                            <span>Guru <b>${escapeHtmlText(guruObj.name)}</b> belum memiliki mata pelajaran yang dicentang pada menu <b>Manajemen Guru</b>.</span>
-                        </div>
-                    `;
-                }
-                return `
-                    <div id="kkmGuruInfoBanner" class="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800">
-                        <i class="fas fa-chalkboard-teacher text-blue-600"></i>
-                        <span>Menampilkan <b>${allowedSubjects.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj.name)}</b>.</span>
-                    </div>
-                `;
-            }
-
-            return `<div id="kkmGuruInfoBanner" class="hidden"></div>`;
-        }
-
-        // Memperbarui tampilan KKM saat Admin/Kepsek memilih filter Guru Pengampu
-        function onChangeKkmGuruFilter() {
-            const guruSel = document.getElementById('kkmGuruFilterSelect');
-            if (!guruSel) return;
-            activeKkmGuruFilter = guruSel.value;
+        function setKkmGrade(grade) {
+            activeKkmGrade = grade;
             renderContent('kkm');
         }
 
-        function updateKkmRowPreview(rowIdx) {
-            const inputEl = document.getElementById(`kkm-input-${rowIdx}`);
-            const previewEl = document.getElementById(`kkm-preview-${rowIdx}`);
-            if (!inputEl || !previewEl) return;
-
-            let val = parseInt(inputEl.value, 10);
-            if (isNaN(val)) val = 75;
-            val = Math.max(1, Math.min(100, val));
-
-            const iv = getKkmIntervals(val);
-            previewEl.innerHTML = buildKkmIntervalBadgesHtml(iv);
-            updateKkmAverageBadge();
-        }
-
-        function buildKkmIntervalBadgesHtml(iv) {
-            return `
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">A: ${iv.aMin}-100</span>
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">B: ${iv.bMin}-${iv.bMax}</span>
-                    <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">C: ${iv.cMin}-${iv.cMax}</span>
-                    <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">D: &lt; ${iv.kkm}</span>
-                </div>
-            `;
-        }
-
-        function updateKkmAverageBadge() {
-            const avgEl = document.getElementById('kkmAverageBadge');
-            if (!avgEl) return;
-            const inputs = document.querySelectorAll('.input-kkm-field');
-            if (inputs.length === 0) {
-                avgEl.innerHTML = `<i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>-</b>`;
-                return;
-            }
-
-            let sum = 0;
-            inputs.forEach(inp => {
-                let v = parseInt(inp.value, 10);
-                if (isNaN(v)) v = 75;
-                sum += Math.max(1, Math.min(100, v));
-            });
-            const avg = Math.round(sum / inputs.length);
-            avgEl.innerHTML = `<i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>${avg}</b>`;
-        }
-
-        function applyBulkKkm(applyAllGrades = false) {
-            const bulkInput = document.getElementById('kkmBulkValue');
-            if (!bulkInput) return;
-
-            let val = parseInt(bulkInput.value, 10);
-            if (isNaN(val) || val < 1 || val > 100) {
-                showAppDialog('alert', 'Nilai Tidak Valid', 'Masukkan nilai KKM antara 1 hingga 100.');
-                return;
-            }
-
-            const { allowedSubjects } = getKkmAllowedSubjectsInfo();
-            const subjectsToApply = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
-            if (subjectsToApply.length === 0) {
-                showAppDialog('alert', 'Tidak Ada Mata Pelajaran', 'Belum ada mata pelajaran yang dicentang untuk diatur KKM-nya.');
-                return;
-            }
-
-            if (applyAllGrades) {
-                const scopeText = Array.isArray(allowedSubjects)
-                    ? `${subjectsToApply.length} mata pelajaran yang ditampilkan`
-                    : 'seluruh mata pelajaran';
-                showAppDialog('confirm', 'Terapkan ke Semua Jenjang?', `Atur nilai KKM ${scopeText} menjadi ${val} untuk semua jenjang (Kelas VII, VIII, dan IX)?`, () => {
-                    if (!appData.kkm) appData.kkm = {};
-                    ['VII', 'VIII', 'IX'].forEach(g => {
-                        if (!appData.kkm[g]) appData.kkm[g] = {};
-                        subjectsToApply.forEach(mapel => {
-                            appData.kkm[g][mapel] = val;
-                        });
-                    });
-                    saveDataLocally().then(() => {
-                        renderContent('kkm');
-                        showToast(`KKM ${scopeText} (Kelas VII, VIII & IX) diatur ke ${val}!`, 'success');
-                    });
-                });
-            } else {
-                const inputs = document.querySelectorAll('.input-kkm-field');
-                inputs.forEach((inp, idx) => {
-                    inp.value = val;
-                    updateKkmRowPreview(idx);
-                });
-                showToast(`Nilai KKM ${val} diterapkan ke mata pelajaran Kelas ${activeKkmGrade}. Klik Simpan KKM untuk menyimpan.`, 'success');
-            }
+        function onChangeKkmGuruFilter() {
+            const sel = document.getElementById('kkmGuruFilterSelect');
+            if (!sel) return;
+            activeKkmGuruFilter = sel.value;
+            renderContent('kkm');
         }
 
         function renderKkm(container) {
             if (!appData.kkm) appData.kkm = {};
+            const grades = ['VII', 'VIII', 'IX'];
+            if (!grades.includes(activeKkmGrade)) activeKkmGrade = 'VII';
 
             const { isGuruRole, guruObj, allowedSubjects } = getKkmAllowedSubjectsInfo();
             const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
             const subjectsToRender = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
-            const guruInfoBannerHtml = buildKkmGuruBannerHtml(isGuruRole, guruObj, allowedSubjects);
 
-            const gradeTabsHtml = ['VII', 'VIII', 'IX'].map(g => {
+            const gradeTabsHtml = grades.map(g => {
                 const isActive = activeKkmGrade === g;
-                const tabCls = isActive
-                    ? 'bg-rose-600 text-white shadow-sm font-bold'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 font-semibold';
-                return `<button type="button" onclick="setKkmGrade('${g}')" class="px-5 py-2 rounded-lg text-sm transition-all ${tabCls}">Kelas ${g}</button>`;
+                const cls = isActive
+                    ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-rose-600 text-white shadow-sm'
+                    : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                return `<button type="button" onclick="setKkmGrade('${g}')" class="${cls}">Kelas ${g}</button>`;
             }).join('');
 
+            let guruInfoBannerHtml = '';
+            if (isGuruRole) {
+                if (subjectsToRender.length === 0) {
+                    guruInfoBannerHtml = `
+                        <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800">
+                            <i class="fas fa-exclamation-triangle text-amber-500 text-sm"></i>
+                            <span>Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi <b>Administrator</b> pada menu <b>Manajemen Guru</b>.</span>
+                        </div>
+                    `;
+                } else {
+                    guruInfoBannerHtml = `
+                        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-800">
+                            <i class="fas fa-user-check text-rose-600 text-sm"></i>
+                            <span>Menampilkan khusus <b>${subjectsToRender.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj ? guruObj.name : (sessionStorage.getItem('siakad_name') || 'Guru'))}</b>.</span>
+                        </div>
+                    `;
+                }
+            } else if (guruObj && Array.isArray(allowedSubjects)) {
+                guruInfoBannerHtml = subjectsToRender.length === 0
+                    ? `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-800"><i class="fas fa-exclamation-triangle text-amber-500"></i> <span>Guru <b>${escapeHtmlText(guruObj.name)}</b> belum memiliki mata pelajaran yang dicentang.</span></div>`
+                    : `<div class="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-2 text-xs text-blue-800"><i class="fas fa-chalkboard-teacher text-blue-600"></i> <span>Menampilkan <b>${subjectsToRender.length} mata pelajaran</b> yang diajarkan oleh <b>${escapeHtmlText(guruObj.name)}</b>.</span></div>`;
+            }
+
             let rowsHtml = '';
+            let sumKkm = 0;
+
             if (subjectsToRender.length === 0) {
-                const emptyText = isGuruRole
-                    ? 'Belum ada mata pelajaran yang dicentang untuk akun Anda. Silakan hubungi Administrator untuk mengatur mata pelajaran pada menu Manajemen Guru.'
-                    : `Guru <b>${escapeHtmlText(guruObj ? guruObj.name : '-')}</b> belum memiliki mata pelajaran yang dicentang pada menu Manajemen Guru.`;
-                rowsHtml = `<tr><td colspan="4" class="p-8 text-center text-gray-500 text-sm">${emptyText}</td></tr>`;
+                rowsHtml = `<tr><td colspan="7" class="p-8 text-center text-gray-500 text-sm">Belum ada mata pelajaran yang dapat ditampilkan.</td></tr>`;
             } else {
                 subjectsToRender.forEach((mapel, idx) => {
                     const kkmVal = getKkmValue(mapel, activeKkmGrade);
-                    const iv = getKkmIntervals(kkmVal);
+                    sumKkm += kkmVal;
+                    const iv = getPredikatIntervals(kkmVal);
+
                     rowsHtml += `
-                        <tr class="hover:bg-rose-50/40 transition-colors">
+                        <tr class="kkm-mapel-row hover:bg-rose-50/40 transition-colors" data-mapel="${escapeHtmlText(mapel)}">
                             <td class="p-4 text-center text-gray-500">${idx + 1}</td>
                             <td class="p-4 font-semibold text-gray-800">${escapeHtmlText(mapel)}</td>
                             <td class="p-4 text-center">
-                                <input type="number" id="kkm-input-${idx}" data-mapel="${escapeHtmlText(mapel)}" min="1" max="100" value="${kkmVal}" oninput="updateKkmRowPreview(${idx})" class="input-kkm-field w-24 px-3 py-1.5 text-center font-bold text-rose-700 border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none bg-rose-50/30">
+                                <input type="number" min="1" max="100" value="${kkmVal}" oninput="updateKkmRowPreview(${idx})" class="kkm-input-field w-24 px-2.5 py-1.5 text-center font-bold text-rose-700 border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none bg-rose-50/30">
                             </td>
-                            <td id="kkm-preview-${idx}" class="p-4">
-                                ${buildKkmIntervalBadgesHtml(iv)}
-                            </td>
+                            <td id="kkm-iv-d-${idx}" class="p-4 text-center text-xs font-semibold text-red-600">${iv.dText}</td>
+                            <td id="kkm-iv-c-${idx}" class="p-4 text-center text-xs font-semibold text-amber-700">${iv.cMin} - ${iv.cMax}</td>
+                            <td id="kkm-iv-b-${idx}" class="p-4 text-center text-xs font-semibold text-blue-700">${iv.bMin} - ${iv.bMax}</td>
+                            <td id="kkm-iv-a-${idx}" class="p-4 text-center text-xs font-semibold text-emerald-700">${iv.aMin} - ${iv.aMax}</td>
                         </tr>
                     `;
                 });
             }
+
+            const avgKkm = subjectsToRender.length > 0 ? (sumKkm / subjectsToRender.length).toFixed(1) : '-';
 
             container.innerHTML = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -4489,7 +4317,7 @@
                         <div class="bg-rose-100 text-rose-600 p-3 rounded-lg"><i class="fas fa-sliders-h text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">KKM Mata Pelajaran</h2>
-                            <p class="text-sm text-gray-500">Atur Kriteria Ketuntasan Minimal (KKM) sesuai mata pelajaran yang diajarkan per jenjang (otomatis terintegrasi ke Rapor & Input Nilai).</p>
+                            <p class="text-sm text-gray-500">Atur Kriteria Ketuntasan Minimal (KKM) sesuai mata pelajaran yang diajarkan per jenjang (otomatis terintegrasi ke Rapor &amp; Input Nilai).</p>
                         </div>
                     </div>
                     <button onclick="saveKkm()" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -4516,7 +4344,7 @@
                                 </select>
                             </div>` : ''}
                             <span id="kkmAverageBadge" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold w-max">
-                                <i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>75</b>
+                                <i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>${avgKkm}</b>
                             </span>
                         </div>
                     </div>
@@ -4548,55 +4376,122 @@
                                     <th class="p-4 font-bold w-12 text-center">No</th>
                                     <th class="p-4 font-bold">Mata Pelajaran</th>
                                     <th class="p-4 font-bold w-36 text-center text-rose-700">Nilai KKM</th>
-                                    <th class="p-4 font-bold">Interval Predikat Rapor (Otomatis)</th>
+                                    <th class="p-4 font-bold w-28 text-center text-red-600">Predikat D</th>
+                                    <th class="p-4 font-bold w-28 text-center text-amber-700">Predikat C</th>
+                                    <th class="p-4 font-bold w-28 text-center text-blue-700">Predikat B</th>
+                                    <th class="p-4 font-bold w-28 text-center text-emerald-700">Predikat A</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 text-sm">
+                            <tbody id="kkmTableBody" class="divide-y divide-gray-100 text-sm">
                                 ${rowsHtml}
                             </tbody>
                         </table>
                     </div>
                 </div>
             `;
-
-            updateKkmAverageBadge();
         }
 
-        function saveKkm() {
-            const inputs = document.querySelectorAll('.input-kkm-field');
-            if (inputs.length === 0) {
-                showAppDialog('alert', 'Data Kosong', 'Belum ada mata pelajaran yang ditampilkan untuk disimpan.');
+        function updateKkmRowPreview(rowIdx) {
+            const rows = document.querySelectorAll('.kkm-mapel-row');
+            const row = rows[rowIdx];
+            if (!row) return;
+
+            const inp = row.querySelector('.kkm-input-field');
+            const val = Math.min(100, Math.max(1, parseInt(inp?.value || '75', 10) || 75));
+            const iv = getPredikatIntervals(val);
+
+            const dEl = document.getElementById(`kkm-iv-d-${rowIdx}`);
+            const cEl = document.getElementById(`kkm-iv-c-${rowIdx}`);
+            const bEl = document.getElementById(`kkm-iv-b-${rowIdx}`);
+            const aEl = document.getElementById(`kkm-iv-a-${rowIdx}`);
+
+            if (dEl) dEl.innerText = iv.dText;
+            if (cEl) cEl.innerText = `${iv.cMin} - ${iv.cMax}`;
+            if (bEl) bEl.innerText = `${iv.bMin} - ${iv.bMax}`;
+            if (aEl) aEl.innerText = `${iv.aMin} - ${iv.aMax}`;
+
+            // Hitung ulang rata-rata KKM yang tampil
+            let total = 0;
+            let count = 0;
+            rows.forEach(r => {
+                const v = parseInt(r.querySelector('.kkm-input-field')?.value || '75', 10);
+                if (!isNaN(v)) {
+                    total += Math.min(100, Math.max(1, v));
+                    count++;
+                }
+            });
+            const avgBadge = document.getElementById('kkmAverageBadge');
+            if (avgBadge && count > 0) {
+                avgBadge.innerHTML = `<i class="fas fa-chart-bar mr-1"></i> Rata-rata KKM Kelas ${escapeHtmlText(activeKkmGrade)}: <b>${(total / count).toFixed(1)}</b>`;
+            }
+        }
+
+        function applyBulkKkm(allGrades = false) {
+            const bulkEl = document.getElementById('kkmBulkValue');
+            const rawVal = parseInt(bulkEl?.value || '75', 10);
+            if (isNaN(rawVal) || rawVal < 1 || rawVal > 100) {
+                showAppDialog('alert', 'Nilai Tidak Valid', 'Masukkan nilai KKM antara 1 hingga 100.');
                 return;
             }
 
-            const isGuruRole = (sessionStorage.getItem('siakad_role') === 'Guru');
-            const allowedSet = isGuruRole ? new Set(getGuruAssignedSubjects(getLoggedInGuruRecord())) : null;
+            const rows = document.querySelectorAll('.kkm-mapel-row');
+            if (rows.length === 0) {
+                showAppDialog('alert', 'Data Kosong', 'Belum ada mata pelajaran yang ditampilkan untuk diatur KKM-nya.');
+                return;
+            }
+
+            if (!allGrades) {
+                rows.forEach((row, idx) => {
+                    const inp = row.querySelector('.kkm-input-field');
+                    if (inp) inp.value = rawVal;
+                    updateKkmRowPreview(idx);
+                });
+                showToast(`KKM Kelas ${activeKkmGrade} diisi ${rawVal}. Klik Simpan KKM untuk menyimpan.`, 'success');
+                return;
+            }
+
+            showAppDialog(
+                'confirm',
+                'Terapkan ke Semua Jenjang?',
+                `Nilai KKM ${rawVal} akan diterapkan dan disimpan untuk seluruh mata pelajaran yang tampil pada jenjang Kelas VII, VIII, dan IX. Lanjutkan?`,
+                () => {
+                    if (!appData.kkm) appData.kkm = {};
+                    const targetSubjects = Array.from(rows).map(r => r.getAttribute('data-mapel')).filter(Boolean);
+                    ['VII', 'VIII', 'IX'].forEach(g => {
+                        if (!appData.kkm[g]) appData.kkm[g] = {};
+                        targetSubjects.forEach(mapel => {
+                            appData.kkm[g][mapel] = rawVal;
+                        });
+                    });
+                    saveDataLocally().then(() => {
+                        renderContent('kkm');
+                        showToast(`KKM ${rawVal} berhasil diterapkan ke Kelas VII, VIII, dan IX!`, 'success');
+                    });
+                }
+            );
+        }
+
+        function saveKkm() {
+            const rows = document.querySelectorAll('.kkm-mapel-row');
+            if (rows.length === 0) {
+                showAppDialog('alert', 'Data Kosong', 'Belum ada mata pelajaran untuk disimpan.');
+                return;
+            }
 
             if (!appData.kkm) appData.kkm = {};
             if (!appData.kkm[activeKkmGrade]) appData.kkm[activeKkmGrade] = {};
 
-            let savedCount = 0;
-            inputs.forEach((inp, idx) => {
-                const mapel = inp.getAttribute('data-mapel');
-                if (!mapel) return;
-                if (isGuruRole && !allowedSet.has(normalizeMapelName(mapel))) return;
-
-                let val = parseInt(inp.value, 10);
-                if (isNaN(val)) val = 75;
-                val = Math.max(1, Math.min(100, val));
+            rows.forEach(row => {
+                const mapel = row.getAttribute('data-mapel');
+                const inp = row.querySelector('.kkm-input-field');
+                if (!mapel || !inp) return;
+                const val = Math.min(100, Math.max(1, parseInt(inp.value || '75', 10) || 75));
                 inp.value = val;
                 appData.kkm[activeKkmGrade][mapel] = val;
-                updateKkmRowPreview(idx);
-                savedCount++;
             });
 
-            if (savedCount === 0) {
-                showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat menyimpan KKM untuk mata pelajaran yang dicentang pada profil Guru Anda.');
-                return;
-            }
-
             saveDataLocally().then(() => {
-                showToast(`KKM ${savedCount} mata pelajaran Kelas ${activeKkmGrade} berhasil disimpan!`, 'success');
+                showToast(`KKM Mata Pelajaran Kelas ${activeKkmGrade} berhasil disimpan!`, 'success');
             });
         }
 
@@ -8233,7 +8128,7 @@
         window.printKeadaanPegawai = printKeadaanPegawai;
         window.triggerRender = () => {
             updateSidebarRoleVisibility();
-            if (sessionStorage.getItem('siakad_role') === 'Guru' && ['rekap_nilai', 'sertifikat_juara', 'rapor'].includes(currentCategory) && !isLoggedInGuruWaliKelas()) {
+            if (sessionStorage.getItem('siakad_role') === 'Guru' && ['ekskul_kokurikuler', 'rekap_nilai', 'sertifikat_juara', 'rapor'].includes(currentCategory) && !isLoggedInGuruWaliKelas()) {
                 navigate('dashboard');
                 return;
             }
