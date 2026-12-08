@@ -939,6 +939,7 @@
             capaianKompetensi: {},
             nilaiDetail: {},
             masterCapaian: {},
+            masterCapaianKelas: {},
             ekskulKokurikuler: {},
             kehadiran: {},
             kkm: {},
@@ -960,6 +961,7 @@
         let activeNilaiGuruFilter = ''; // Memori filter guru pengampu pada menu Input Nilai (khusus Admin/Kepsek)
         let activeNilaiMode = 'all'; // Mode tab input nilai: 'all' | 'pengetahuan' | 'keterampilan'
         let filterNilaiByAgama = false; // Opsi filter siswa sesuai agama mapel pada menu Input Nilai
+        let activeMasterCapaianClass = ''; // Memori penyimpanan kelas pada menu Capaian Kompetensi
         let activeMasterCapaianMapel = ''; // Memori penyimpanan mapel pada menu Capaian Kompetensi
         let activeMasterCapaianGuruFilter = ''; // Memori filter guru pengampu pada menu Capaian Kompetensi (khusus Admin/Kepsek)
         let activeEkskulClass = ''; // Memori penyimpanan kelas pada menu Ekstrakurikuler & Kokurikuler
@@ -1108,6 +1110,7 @@
             if (!appData.nilaiDetail) appData.nilaiDetail = {};
             if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
             if (!appData.masterCapaian) appData.masterCapaian = {};
+            if (!appData.masterCapaianKelas) appData.masterCapaianKelas = {};
             if (!appData.ekskulKokurikuler) appData.ekskulKokurikuler = {};
             if (!appData.kehadiran) appData.kehadiran = {};
             if (!appData.kkm) appData.kkm = {};
@@ -1155,6 +1158,7 @@
             appData.nilaiDetail = {};
             appData.capaianKompetensi = {};
             appData.masterCapaian = {};
+            appData.masterCapaianKelas = {};
             appData.ekskulKokurikuler = {};
             appData.kehadiran = {};
             appData.kkm = {};
@@ -1163,113 +1167,130 @@
             appData.profilSekolah = {
                 nama: 'SMP NEGERI 6 MAMOSALATO',
                 npsn: '70053044',
-                alamat: 'Jln.H. Lawanreng Kec.Mamosalato',
-                kodepos: '94968',
-                email: 'smpnegeri6mamosalato@gmail.com',
-                website: '-',
+                alamat: 'Jln. H. Lawanreng Kec. Mamosalato',
                 desa: 'Mamosalato',
                 kecamatan: 'Mamosalato',
                 kabupaten: 'Morowali Utara',
                 provinsi: 'Sulawesi Tengah',
+                kodepos: '94968',
+                email: 'smpnegeri6mamosalato@gmail.com',
+                website: '-',
                 telepon: '-'
             };
             saveDataLocally();
         }
 
-        // Identitas unik sesi tab & nomor revisi lokal untuk mencegah pantulan render ganda dari Cloud
-        const CLIENT_SYNC_ID = 'client_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+        const CLIENT_SYNC_ID = 'client_' + Math.random().toString(36).slice(2) + '_' + Date.now();
         let localSyncRev = 0;
         window.__siakadClientId = CLIENT_SYNC_ID;
         window.__getLocalSyncRev = () => localSyncRev;
 
-        async function saveDataLocally() {
-            localSyncRev += 1;
+        window.setAppData = function(newData) {
+            if (!newData || typeof newData !== 'object') return;
+            appData = { ...appData, ...newData };
+            if (!appData.kelas || Object.keys(appData.kelas).length === 0) {
+                appData.kelas = { 'VII': ['VII'], 'VIII': ['VIII'], 'IX': ['IX'] };
+            }
+            if (!appData.waliKelas) appData.waliKelas = {};
+            if (!appData.dokumenSekolah) appData.dokumenSekolah = { sk: [], suratMasuk: [], suratKeluar: [] };
+            if (!appData.pengaturan) appData.pengaturan = { logoKiri: null, logoKanan: null };
+            if (!appData.kalender) appData.kalender = [];
+            if (!appData.profilSekolah) appData.profilSekolah = {};
+            if (!appData.nilai) appData.nilai = {};
+            if (!appData.nilaiDetail) appData.nilaiDetail = {};
+            if (!appData.capaianKompetensi) appData.capaianKompetensi = {};
+            if (!appData.masterCapaian) appData.masterCapaian = {};
+            if (!appData.masterCapaianKelas) appData.masterCapaianKelas = {};
+            if (!appData.ekskulKokurikuler) appData.ekskulKokurikuler = {};
+            if (!appData.kehadiran) appData.kehadiran = {};
+            if (!appData.kkm) appData.kkm = {};
+            if (!appData.jadwal) appData.jadwal = {};
+        };
+
+        function saveDataLocally() {
+            localSyncRev++;
             appData._syncMeta = {
                 clientId: CLIENT_SYNC_ID,
                 rev: localSyncRev,
                 updatedAt: Date.now()
             };
-
-            // 1. Simpan langsung ke penyimpanan lokal agar UI merespon instan (tanpa menunggu jaringan)
             try {
                 localStorage.setItem('siakadData', JSON.stringify(appData));
-            } catch (storageErr) {
-                console.error('Gagal menyimpan ke localStorage:', storageErr);
+            } catch (e) {
+                console.error('Gagal menyimpan data lokal:', e);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Peringatan: Kapasitas penyimpanan lokal penuh.', 'error');
+                }
             }
-
-            // 2. Jadwalkan sinkronisasi ke Cloud di latar belakang (non-blocking)
-            if (window.queueCloudSync) {
+            if (typeof window.queueCloudSync === 'function') {
                 window.queueCloudSync(appData);
-            } else if (window.saveDataToCloud) {
-                window.saveDataToCloud(appData).catch(e => console.error('Cloud sync error:', e));
+            } else if (typeof window.saveDataToCloud === 'function') {
+                window.saveDataToCloud(appData).catch(err => console.error(err));
             }
-
-            return true;
-        }
-        
-        window.setAppData = function(data) { appData = data; };
-
-        let sidebarToggleBound = false;
-
-        function navigate(page) {
-            const role = sessionStorage.getItem('siakad_role');
-            if (role === 'Guru') {
-                const restrictedPages = ['kepsek', 'guru_aktif', 'guru_mutasi', 'guru_pensiun', 'guru_berhenti', 'admin_aktif', 'admin_mutasi', 'admin_pensiun', 'admin_berhenti', 'wali_kelas', 'keadaan_pegawai', 'pengaturan_logo', 'profil_sekolah', 'akun_kepsek'];
-                if (restrictedPages.includes(page) || page.startsWith('surat_') || page.startsWith('sk_') || (categoryMap[page] && categoryMap[page].type === 'sekolah')) {
-                    showAppDialog('alert', 'Akses Ditolak', 'Maaf, menu ini bersifat rahasia dan hanya dapat diakses oleh Administrator / Kepala Sekolah.');
-                    return;
-                }
-
-                const waliKelasPages = ['rekap_nilai', 'sertifikat_juara', 'rapor'];
-                if (waliKelasPages.includes(page) && !isLoggedInGuruWaliKelas()) {
-                    showAppDialog('alert', 'Khusus Wali Kelas', 'Maaf, menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor hanya dapat diakses oleh Guru yang ditetapkan sebagai Wali Kelas.');
-                    return;
-                }
-            }
-
-            currentCategory = page;
-            
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.classList.remove('bg-blue-800', 'text-white', 'border-blue-400', 'text-emerald-300', 'text-blue-300', 'text-orange-300');
-                if(link.id.startsWith('nav-siswa_') && page.startsWith('siswa_')) {
-                    if (link.id !== `nav-${page}`) link.classList.add('text-gray-400');
-                } else if(link.id.startsWith('nav-guru_') && page.startsWith('guru_')) {
-                    if (link.id !== `nav-${page}`) link.classList.add('text-gray-400');
-                } else if(link.id.startsWith('nav-admin_') && page.startsWith('admin_')) {
-                    if (link.id !== `nav-${page}`) link.classList.add('text-gray-400');
-                } else {
-                    link.classList.add('text-gray-300', 'border-transparent');
-                }
-            });
-            
-            const activeLink = document.getElementById(`nav-${page}`);
-            if (activeLink) {
-                activeLink.classList.remove('text-gray-300', 'text-gray-400', 'border-transparent');
-                activeLink.classList.add('bg-blue-800', 'border-transparent');
-                if (page.startsWith('siswa_')) activeLink.classList.add('text-emerald-300');
-                else if (page.startsWith('guru_')) activeLink.classList.add('text-blue-300');
-                else if (page.startsWith('admin_')) activeLink.classList.add('text-orange-300');
-                else activeLink.classList.add('text-white', 'border-blue-400');
-            }
-
-            if (window.innerWidth < 768) {
-                document.getElementById('sidebar').classList.add('hidden');
-            }
-
-            renderContent(page);
+            return Promise.resolve(true);
         }
 
         function setupSidebarToggle() {
-            if (sidebarToggleBound) return;
-            sidebarToggleBound = true;
             const sidebar = document.getElementById('sidebar');
-            document.getElementById('openSidebar').addEventListener('click', () => {
-                sidebar.classList.remove('hidden');
-                sidebar.classList.add('fixed', 'inset-y-0', 'left-0');
+            const openBtn = document.getElementById('openSidebar');
+            const closeBtn = document.getElementById('closeSidebar');
+
+            if (openBtn && sidebar && !openBtn.dataset.bound) {
+                openBtn.dataset.bound = 'true';
+                openBtn.addEventListener('click', () => {
+                    sidebar.classList.remove('hidden');
+                    sidebar.classList.add('flex');
+                });
+            }
+            if (closeBtn && sidebar && !closeBtn.dataset.bound) {
+                closeBtn.dataset.bound = 'true';
+                closeBtn.addEventListener('click', () => {
+                    sidebar.classList.add('hidden');
+                    sidebar.classList.remove('flex');
+                });
+            }
+        }
+
+        function navigate(page) {
+            const role = sessionStorage.getItem('siakad_role') || '';
+            const isGuru = (role === 'Guru');
+
+            // Proteksi akses menu khusus Admin / Kepala Sekolah
+            const adminOnlyPages = [
+                'kepsek', 'wali_kelas', 'keadaan_pegawai', 'sk', 'suratMasuk', 'suratKeluar',
+                'pengaturan_logo', 'profil_sekolah', 'akun_kepsek'
+            ];
+            if (isGuru && (adminOnlyPages.includes(page) || page.startsWith('guru_') || page.startsWith('admin_') || page.startsWith('surat_') || page.startsWith('sk_'))) {
+                showAppDialog('alert', 'Akses Terbatas', 'Menu ini hanya dapat diakses oleh Administrator atau Kepala Sekolah.');
+                return;
+            }
+
+            // Proteksi akses menu Rekap Nilai & Juara, Sertifikat Juara, dan Rapor khusus Guru Wali Kelas
+            if (isGuru && ['rekap_nilai', 'sertifikat_juara', 'rapor'].includes(page) && !isLoggedInGuruWaliKelas()) {
+                showAppDialog('alert', 'Khusus Wali Kelas', 'Menu ini hanya tersedia untuk Guru yang ditetapkan sebagai Wali Kelas.');
+                return;
+            }
+
+            currentCategory = page;
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-blue-800', 'text-white', 'border-blue-400');
+                link.classList.add('border-transparent');
             });
-            document.getElementById('closeSidebar').addEventListener('click', () => {
+
+            const activeLink = document.getElementById(`nav-${page}`);
+            if (activeLink) {
+                activeLink.classList.add('bg-blue-800', 'text-white', 'border-blue-400');
+                activeLink.classList.remove('border-transparent');
+            }
+
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && window.innerWidth < 768) {
                 sidebar.classList.add('hidden');
-            });
+                sidebar.classList.remove('flex');
+            }
+
+            renderContent(page);
         }
 
         function renderContent(page) {
@@ -2999,6 +3020,106 @@
             return `<div id="masterCapaianGuruInfoBanner" class="hidden"></div>`;
         }
 
+        // Mengambil data Kompetensi Pengetahuan & Keterampilan untuk kelas dan mata pelajaran tertentu
+        function getMasterCapaianEntry(cls, mapel, fallbackLegacy = true) {
+            if (!mapel) return { pengetahuan: [], keterampilan: [], source: 'empty' };
+
+            const byKelas = (cls && appData.masterCapaianKelas && appData.masterCapaianKelas[cls])
+                ? appData.masterCapaianKelas[cls][mapel]
+                : undefined;
+
+            if (byKelas !== undefined && byKelas !== null) {
+                return {
+                    pengetahuan: Array.isArray(byKelas.pengetahuan) ? byKelas.pengetahuan : [],
+                    keterampilan: Array.isArray(byKelas.keterampilan) ? byKelas.keterampilan : [],
+                    source: 'kelas'
+                };
+            }
+
+            if (fallbackLegacy && appData.masterCapaian && appData.masterCapaian[mapel]) {
+                const legacy = appData.masterCapaian[mapel];
+                return {
+                    pengetahuan: Array.isArray(legacy.pengetahuan) ? legacy.pengetahuan : [],
+                    keterampilan: Array.isArray(legacy.keterampilan) ? legacy.keterampilan : [],
+                    source: 'legacy'
+                };
+            }
+
+            return { pengetahuan: [], keterampilan: [], source: 'empty' };
+        }
+
+        // Mengganti kelas aktif pada menu Capaian Kompetensi
+        function setMasterCapaianClass(cls) {
+            activeMasterCapaianClass = cls;
+
+            document.querySelectorAll('.master-capaian-kelas-tab').forEach(btn => {
+                const btnCls = btn.getAttribute('data-kelas');
+                if (btnCls === cls) {
+                    btn.className = 'master-capaian-kelas-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-violet-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'master-capaian-kelas-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                }
+            });
+
+            updateMasterCapaianEditor();
+            renderMasterCapaianSummaryTable();
+        }
+
+        // Menyalin capaian kompetensi mapel yang sedang diedit ke seluruh kelas dalam jenjang yang sama (mis. VII, VII.a, VII.b)
+        function copyMasterCapaianToSameGrade() {
+            const selectEl = document.getElementById('masterCapaianMapelSelect');
+            const mapel = selectEl ? selectEl.value : '';
+            if (!activeMasterCapaianClass || !mapel) {
+                showAppDialog('alert', 'Peringatan', 'Silakan pilih kelas dan mata pelajaran terlebih dahulu.');
+                return;
+            }
+
+            if (sessionStorage.getItem('siakad_role') === 'Guru') {
+                const allowed = getGuruAssignedSubjects(getLoggedInGuruRecord());
+                if (!allowed.includes(normalizeMapelName(mapel))) {
+                    showAppDialog('alert', 'Akses Ditolak', 'Anda hanya dapat menyalin capaian kompetensi untuk mata pelajaran yang dicentang pada profil Guru Anda.');
+                    return;
+                }
+            }
+
+            const grade = getGradeFromClass(activeMasterCapaianClass);
+            const sameGradeClasses = (appData.kelas && Array.isArray(appData.kelas[grade])) ? appData.kelas[grade] : [activeMasterCapaianClass];
+            if (sameGradeClasses.length <= 1) return;
+
+            const pContainer = document.getElementById('master-capaian-list-pengetahuan');
+            const kContainer = document.getElementById('master-capaian-list-keterampilan');
+            if (!pContainer || !kContainer) return;
+
+            const pengetahuanList = Array.from(pContainer.querySelectorAll('.master-capaian-input'))
+                .map(el => el.value.trim())
+                .filter(text => text.length > 0);
+            const keterampilanList = Array.from(kContainer.querySelectorAll('.master-capaian-input'))
+                .map(el => el.value.trim())
+                .filter(text => text.length > 0);
+
+            showAppDialog(
+                'confirm',
+                `Salin ke Semua Kelas ${grade}?`,
+                `Capaian Kompetensi "${mapel}" yang sedang diisi akan diterapkan ke seluruh kelas jenjang ${grade} (${sameGradeClasses.join(', ')}). Lanjutkan?`,
+                () => {
+                    if (!appData.masterCapaianKelas) appData.masterCapaianKelas = {};
+                    sameGradeClasses.forEach(cls => {
+                        if (!appData.masterCapaianKelas[cls]) appData.masterCapaianKelas[cls] = {};
+                        appData.masterCapaianKelas[cls][mapel] = {
+                            pengetahuan: [...pengetahuanList],
+                            keterampilan: [...keterampilanList]
+                        };
+                    });
+
+                    saveDataLocally().then(() => {
+                        updateMasterCapaianEditor();
+                        renderMasterCapaianSummaryTable();
+                        showToast(`Capaian Kompetensi ${mapel} diterapkan ke semua kelas jenjang ${grade}!`, 'success');
+                    });
+                }
+            );
+        }
+
         // Memperbarui pilihan mata pelajaran dan tabel ringkasan saat Admin/Kepsek mengubah filter Guru Pengampu
         function onChangeMasterCapaianGuruFilter() {
             const guruSel = document.getElementById('masterCapaianGuruFilterSelect');
@@ -3034,9 +3155,15 @@
             renderMasterCapaianSummaryTable();
         }
 
-        // Merender menu Capaian Kompetensi (Kompetensi Pengetahuan & Kompetensi Keterampilan per Mapel)
+        // Merender menu Capaian Kompetensi (Kompetensi Pengetahuan & Kompetensi Keterampilan per Kelas & Mapel)
         function renderCapaianKompetensi(container) {
             if (!appData.masterCapaian) appData.masterCapaian = {};
+            if (!appData.masterCapaianKelas) appData.masterCapaianKelas = {};
+
+            const semuaKelas = Object.values(appData.kelas || {}).flat();
+            if (!activeMasterCapaianClass || !semuaKelas.includes(activeMasterCapaianClass)) {
+                activeMasterCapaianClass = semuaKelas.length > 0 ? semuaKelas[0] : '';
+            }
 
             const { isGuruRole, guruObj, allowedSubjects } = getCapaianAllowedSubjectsInfo();
             const activeGurus = (appData.guru || []).filter(g => !g.status || g.status === 'Aktif');
@@ -3056,13 +3183,23 @@
 
             const guruInfoBannerHtml = buildMasterCapaianGuruBannerHtml(isGuruRole, guruObj, allowedSubjects);
 
+            const kelasTabsHtml = semuaKelas.length > 0
+                ? semuaKelas.map(cls => {
+                    const isActive = activeMasterCapaianClass === cls;
+                    const tabCls = isActive
+                        ? 'master-capaian-kelas-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-violet-600 text-white shadow-sm'
+                        : 'master-capaian-kelas-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                    return `<button type="button" data-kelas="${escapeHtmlText(cls)}" onclick="setMasterCapaianClass('${escapeHtmlText(cls)}')" class="${tabCls}">Kelas ${escapeHtmlText(cls)}</button>`;
+                }).join('')
+                : `<span class="text-xs text-gray-500 italic">Belum ada kelas terdaftar.</span>`;
+
             const html = `
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <div class="flex items-center gap-3">
                         <div class="bg-violet-100 text-violet-600 p-3 rounded-lg"><i class="fas fa-bullseye text-xl"></i></div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Capaian Kompetensi</h2>
-                            <p class="text-sm text-gray-500">Kelola Kompetensi Pengetahuan dan Kompetensi Keterampilan sesuai mata pelajaran yang diajarkan (otomatis masuk ke Rapor).</p>
+                            <p class="text-sm text-gray-500">Kelola Kompetensi Pengetahuan dan Kompetensi Keterampilan untuk masing-masing kelas dan mata pelajaran (otomatis masuk ke Rapor).</p>
                         </div>
                     </div>
                     <button onclick="saveMasterCapaian()" class="bg-violet-600 hover:bg-violet-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
@@ -3071,6 +3208,13 @@
                 </div>
 
                 <div id="masterCapaianSelectorCard" class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-200 mb-6 space-y-4">
+                    <div class="pb-3.5 border-b border-gray-100 flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1 flex items-center gap-1.5">
+                            <i class="fas fa-chalkboard text-violet-500"></i> Pilih Kelas:
+                        </span>
+                        ${kelasTabsHtml}
+                    </div>
+
                     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                         <div class="grid grid-cols-1 ${isGuruRole ? '' : 'sm:grid-cols-2'} gap-4 flex-1 max-w-2xl">
                             ${!isGuruRole ? `
@@ -3094,7 +3238,7 @@
                         </div>
                         <div id="masterCapaianStatusBadge" class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-medium">
-                                <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih mata pelajaran untuk mengisi kompetensi.
+                                <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih kelas &amp; mata pelajaran untuk mengisi kompetensi.
                             </span>
                         </div>
                     </div>
@@ -3106,17 +3250,17 @@
                         <i class="fas fa-book-open text-4xl text-violet-200 mb-3"></i>
                         <p class="font-medium">${Array.isArray(allowedSubjects) && allowedSubjects.length === 0
                             ? 'Belum ada mata pelajaran yang dicentang pada profil Guru. Silakan lengkapi pada menu <b>Manajemen Guru</b>.'
-                            : 'Silakan pilih mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.'}</p>
+                            : 'Silakan pilih kelas dan mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.'}</p>
                     </div>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
                     <div class="p-4 sm:p-5 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <h3 class="font-bold text-gray-800 flex items-center gap-2">
-                                <i class="fas fa-list-check text-violet-600"></i> Daftar Capaian Kompetensi per Mata Pelajaran
+                            <h3 id="masterCapaianSummaryTitle" class="font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-list-check text-violet-600"></i> Daftar Capaian Kompetensi - Kelas ${escapeHtmlText(activeMasterCapaianClass || '-')}
                             </h3>
-                            <p class="text-xs text-gray-500 mt-0.5">Ringkasan Kompetensi Pengetahuan dan Kompetensi Keterampilan yang telah tersimpan.</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Ringkasan Kompetensi Pengetahuan dan Kompetensi Keterampilan yang telah tersimpan untuk kelas terpilih.</p>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -3140,12 +3284,12 @@
             container.innerHTML = html;
             renderMasterCapaianSummaryTable();
 
-            if (activeMasterCapaianMapel) {
+            if (activeMasterCapaianClass && activeMasterCapaianMapel) {
                 setTimeout(() => updateMasterCapaianEditor(), 30);
             }
         }
 
-        // Memuat editor Kompetensi Pengetahuan & Kompetensi Keterampilan sesuai mata pelajaran yang dipilih
+        // Memuat editor Kompetensi Pengetahuan & Kompetensi Keterampilan sesuai kelas dan mata pelajaran yang dipilih
         function updateMasterCapaianEditor() {
             const selectEl = document.getElementById('masterCapaianMapelSelect');
             const editorArea = document.getElementById('masterCapaianEditorArea');
@@ -3155,26 +3299,26 @@
             const mapel = selectEl.value;
             activeMasterCapaianMapel = mapel;
 
-            if (!mapel) {
+            if (!activeMasterCapaianClass || !mapel) {
                 editorArea.innerHTML = `
                     <div class="bg-white p-10 text-center rounded-xl border border-gray-200 text-gray-500">
                         <i class="fas fa-book-open text-4xl text-violet-200 mb-3"></i>
-                        <p class="font-medium">Silakan pilih mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.</p>
+                        <p class="font-medium">Silakan pilih kelas dan mata pelajaran di atas atau klik tombol <b>Kelola</b> pada tabel daftar mata pelajaran di bawah.</p>
                     </div>
                 `;
                 if (statusBadge) {
                     statusBadge.innerHTML = `
                         <span class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-medium">
-                            <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih mata pelajaran untuk mengisi kompetensi.
+                            <i class="fas fa-info-circle mr-1 text-violet-500"></i> Pilih kelas &amp; mata pelajaran untuk mengisi kompetensi.
                         </span>
                     `;
                 }
                 return;
             }
 
-            const dataMapel = (appData.masterCapaian && appData.masterCapaian[mapel]) ? appData.masterCapaian[mapel] : {};
-            const pengetahuanList = Array.isArray(dataMapel.pengetahuan) ? dataMapel.pengetahuan : [];
-            const keterampilanList = Array.isArray(dataMapel.keterampilan) ? dataMapel.keterampilan : [];
+            const entry = getMasterCapaianEntry(activeMasterCapaianClass, mapel, true);
+            const pengetahuanList = entry.pengetahuan;
+            const keterampilanList = entry.keterampilan;
 
             const pengetahuanRowsHtml = pengetahuanList.length > 0
                 ? pengetahuanList.map((txt, idx) => createMasterCapaianRowHtml('pengetahuan', idx + 1, txt)).join('')
@@ -3184,14 +3328,26 @@
                 ? keterampilanList.map((txt, idx) => createMasterCapaianRowHtml('keterampilan', idx + 1, txt)).join('')
                 : createMasterCapaianRowHtml('keterampilan', 1, '');
 
+            const grade = getGradeFromClass(activeMasterCapaianClass);
+            const sameGradeClasses = (appData.kelas && Array.isArray(appData.kelas[grade])) ? appData.kelas[grade] : [];
+            const copyBtnHtml = sameGradeClasses.length > 1
+                ? `<button type="button" onclick="copyMasterCapaianToSameGrade()" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold transition-colors flex items-center gap-1.5" title="Salin ke seluruh rombel jenjang ${escapeHtmlText(grade)}">
+                        <i class="fas fa-copy"></i> Salin ke Semua Kelas ${escapeHtmlText(grade)}
+                   </button>`
+                : '';
+
             if (statusBadge) {
                 statusBadge.innerHTML = `
+                    <span class="px-3 py-1.5 rounded-lg bg-violet-100 text-violet-800 border border-violet-200 font-bold">
+                        <i class="fas fa-chalkboard mr-1"></i> Kelas ${escapeHtmlText(activeMasterCapaianClass)}
+                    </span>
                     <span class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
                         <i class="fas fa-brain mr-1"></i> Pengetahuan: ${pengetahuanList.length}
                     </span>
                     <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                         <i class="fas fa-tools mr-1"></i> Keterampilan: ${keterampilanList.length}
                     </span>
+                    ${copyBtnHtml}
                 `;
             }
 
@@ -3205,7 +3361,7 @@
                                 </div>
                                 <div>
                                     <h3 class="font-bold text-blue-900 text-base">Kompetensi Pengetahuan</h3>
-                                    <p class="text-xs text-blue-600">${escapeHtmlText(mapel)}</p>
+                                    <p class="text-xs text-blue-600">${escapeHtmlText(mapel)} &bull; <b>Kelas ${escapeHtmlText(activeMasterCapaianClass)}</b></p>
                                 </div>
                             </div>
                             <button type="button" onclick="addMasterCapaianInput('pengetahuan')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5 flex-shrink-0">
@@ -3230,7 +3386,7 @@
                                 </div>
                                 <div>
                                     <h3 class="font-bold text-emerald-900 text-base">Kompetensi Keterampilan</h3>
-                                    <p class="text-xs text-emerald-600">${escapeHtmlText(mapel)}</p>
+                                    <p class="text-xs text-emerald-600">${escapeHtmlText(mapel)} &bull; <b>Kelas ${escapeHtmlText(activeMasterCapaianClass)}</b></p>
                                 </div>
                             </div>
                             <button type="button" onclick="addMasterCapaianInput('keterampilan')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm flex items-center gap-1.5 flex-shrink-0">
@@ -3261,7 +3417,17 @@
 
         function renderMasterCapaianSummaryTable() {
             const tbody = document.getElementById('masterCapaianSummaryBody');
+            const titleEl = document.getElementById('masterCapaianSummaryTitle');
             if (!tbody) return;
+
+            if (titleEl) {
+                titleEl.innerHTML = `<i class="fas fa-list-check text-violet-600"></i> Daftar Capaian Kompetensi - Kelas ${escapeHtmlText(activeMasterCapaianClass || '-')}`;
+            }
+
+            if (!activeMasterCapaianClass) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500 text-sm">Belum ada kelas terdaftar.</td></tr>`;
+                return;
+            }
 
             const { isGuruRole, guruObj, allowedSubjects } = getCapaianAllowedSubjectsInfo();
             const subjectsToRender = Array.isArray(allowedSubjects) ? allowedSubjects : MASTER_CAPAIAN_SUBJECTS;
@@ -3276,9 +3442,9 @@
 
             let rows = '';
             subjectsToRender.forEach((mapel, index) => {
-                const dataMapel = (appData.masterCapaian && appData.masterCapaian[mapel]) ? appData.masterCapaian[mapel] : {};
-                const pList = Array.isArray(dataMapel.pengetahuan) ? dataMapel.pengetahuan.filter(t => t && t.trim() !== '') : [];
-                const kList = Array.isArray(dataMapel.keterampilan) ? dataMapel.keterampilan.filter(t => t && t.trim() !== '') : [];
+                const dataMapel = getMasterCapaianEntry(activeMasterCapaianClass, mapel, true);
+                const pList = dataMapel.pengetahuan.filter(t => t && t.trim() !== '');
+                const kList = dataMapel.keterampilan.filter(t => t && t.trim() !== '');
 
                 const renderListPreview = (items, colorClass) => {
                     if (items.length === 0) {
@@ -3298,6 +3464,7 @@
                         <td class="p-4 font-semibold text-gray-800 align-top">
                             ${escapeHtmlText(mapel)}
                             <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100">Kls ${escapeHtmlText(activeMasterCapaianClass)}</span>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">P: ${pList.length}</span>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">K: ${kList.length}</span>
                             </div>
@@ -3319,8 +3486,8 @@
         function saveMasterCapaian() {
             const selectEl = document.getElementById('masterCapaianMapelSelect');
             const mapel = selectEl ? selectEl.value : '';
-            if (!mapel) {
-                showAppDialog('alert', 'Peringatan', 'Silakan pilih mata pelajaran terlebih dahulu.');
+            if (!activeMasterCapaianClass || !mapel) {
+                showAppDialog('alert', 'Peringatan', 'Silakan pilih kelas dan mata pelajaran terlebih dahulu.');
                 return;
             }
 
@@ -3344,21 +3511,29 @@
                 .map(el => el.value.trim())
                 .filter(text => text.length > 0);
 
-            if (!appData.masterCapaian) appData.masterCapaian = {};
+            if (!appData.masterCapaianKelas) appData.masterCapaianKelas = {};
+            if (!appData.masterCapaianKelas[activeMasterCapaianClass]) appData.masterCapaianKelas[activeMasterCapaianClass] = {};
+
+            const hasLegacyData = Boolean(appData.masterCapaian && appData.masterCapaian[mapel]);
 
             if (pengetahuanList.length > 0 || keterampilanList.length > 0) {
-                appData.masterCapaian[mapel] = {
+                appData.masterCapaianKelas[activeMasterCapaianClass][mapel] = {
                     pengetahuan: pengetahuanList,
                     keterampilan: keterampilanList
                 };
+            } else if (hasLegacyData) {
+                appData.masterCapaianKelas[activeMasterCapaianClass][mapel] = {
+                    pengetahuan: [],
+                    keterampilan: []
+                };
             } else {
-                delete appData.masterCapaian[mapel];
+                delete appData.masterCapaianKelas[activeMasterCapaianClass][mapel];
             }
 
             saveDataLocally().then(() => {
                 updateMasterCapaianEditor();
                 renderMasterCapaianSummaryTable();
-                showToast(`Capaian Kompetensi ${mapel} berhasil disimpan!`, 'success');
+                showToast(`Capaian Kompetensi ${mapel} (Kelas ${activeMasterCapaianClass}) berhasil disimpan!`, 'success');
             });
         }
 
@@ -6160,11 +6335,15 @@
                 const { resolvedSubject, hasP, valP, hasK, valK } = getStudentSubjectScores(student, entry.slot, entry.useExact);
                 const kkm = getKkmValue(resolvedSubject, student.kelas || 'VII');
 
-                let masterMapel = (appData.masterCapaian && appData.masterCapaian[resolvedSubject]) ? appData.masterCapaian[resolvedSubject] : null;
-                if (!masterMapel && entry.legacyFallback && appData.masterCapaian && appData.masterCapaian[entry.legacyFallback]) {
-                    masterMapel = appData.masterCapaian[entry.legacyFallback];
+                const studentClass = student.kelas || 'VII';
+                let masterMapel = getMasterCapaianEntry(studentClass, resolvedSubject, true);
+                const hasPrimaryKomp = (masterMapel.pengetahuan.length > 0 || masterMapel.keterampilan.length > 0);
+                if (!hasPrimaryKomp && entry.legacyFallback) {
+                    const fallbackMapel = getMasterCapaianEntry(studentClass, entry.legacyFallback, true);
+                    if (fallbackMapel.pengetahuan.length > 0 || fallbackMapel.keterampilan.length > 0) {
+                        masterMapel = fallbackMapel;
+                    }
                 }
-                masterMapel = masterMapel || {};
 
                 const listKompP = Array.isArray(masterMapel.pengetahuan) ? masterMapel.pengetahuan : [];
                 const listKompK = Array.isArray(masterMapel.keterampilan) ? masterMapel.keterampilan : [];
@@ -7991,6 +8170,8 @@
         window.onChangeNilaiGuruFilter = onChangeNilaiGuruFilter;
         window.recalcNilaiAkhir = recalcNilaiAkhir;
         window.renderCapaianKompetensi = renderCapaianKompetensi;
+        window.setMasterCapaianClass = setMasterCapaianClass;
+        window.copyMasterCapaianToSameGrade = copyMasterCapaianToSameGrade;
         window.onChangeMasterCapaianGuruFilter = onChangeMasterCapaianGuruFilter;
         window.updateMasterCapaianEditor = updateMasterCapaianEditor;
         window.selectMasterCapaianMapel = selectMasterCapaianMapel;
